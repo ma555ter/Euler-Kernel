@@ -19,7 +19,7 @@ typedef struct {
     uint8_t  closed;
 
     // Слоты 1..7: 7 линий плоскости Фано (56 байт)
-    uint64_t fano_lines[7];
+    uint64_t fano_lines;
 
     // Слоты 8..11: Октонионный базис O (32 байта)
     int32_t  e0, e1, e2, e3, e4, e5, e6, e7;
@@ -27,17 +27,28 @@ typedef struct {
     // Слоты 12..19: Бутылка Клейна и фрактал (64 байта)
     uint64_t parent_ptr;
     uint64_t sub_cluster_ptr;
-    uint64_t neighbors[6];
+    uint64_t neighbors;
 
     // Слот 20: Полезная нагрузка БД (8 байт)
     uint64_t payload;
 } cell_168_t;
+
+typedef struct {
+    uint64_t base_ptr;
+    uint64_t capacity;
+    uint64_t offset;
+    uint64_t levels;
+} arena_hdr_t;
 
 _Static_assert(sizeof(cell_168_t) == 168, "cell_168_t must be exactly 168 bytes");
 
 uint32_t    op_i(void *cell);
 void        klein_init_cluster(cell_168_t *cluster);
 cell_168_t* klein_step_168(cell_168_t *cell);
+
+cell_168_t* db_arena_init(arena_hdr_t *arena, void *mem_pool, uint64_t capacity);
+cell_168_t* db_fractal_unpack(arena_hdr_t *arena, cell_168_t *cell);
+uint64_t    db_fractal_archive(cell_168_t *cell);
 
 #ifdef __cplusplus
 }
