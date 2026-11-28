@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "euler-kernel"
+version = "1.2.0"
+description = "Fractal Klein-Fano x86-64 Assembly Database Engine & Binary TCP Server"
+readme = "README.md"
+requires-python = ">=3.8"
