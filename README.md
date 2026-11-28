@@ -1,29 +1,33 @@
 # Euler-Kernel
 
-Низкоуровневое вычислительное ядро и фрактально-масштабируемая база данных на чистом ассемблере x86-64 (NASM). Архитектура построена вокруг оператора горизонта **`!i`**, алгебры октонионов $\mathbb{O}$ на ориентированной плоскости Фано ($PSL(2,7)$, порядок **168**) и 3D-топологии бутылки Клейна / тора Мёбиуса (`5×5×5`).
+A low-level computational kernel and fractally scalable database written in pure x86-64 assembly (NASM). The architecture is built around the horizon operator !i, octonion algebra \(\mathbb{O}\) on the oriented Fano plane (PSL(2,7), order 168), and a 3D Klein bottle / Möbius torus topology (5×5×5).
 
-## Архитектура ядра
+Kernel Architecture
 
-### 1. Ячейка БД (`168` байт = `21 qword`)
-Структура `cell_168_t` спроектирована вокруг симметрии $\text{НОК}(24, 21) = 168$:
-* **Слот `0` (`+0..+7`, 8 байт):** Управляющее слово **`!i`** (`phase` $\in \mathbb{Z}_4$, `mod_4`, `direction`, `entropy_arrow`, два внутренних счётчика `cycle_24` $\pmod{24}$ и `cycle_21` $\pmod{21}$, синхронизирующихся на 168-м такте).
-* **Слоты `1..7` (`+8..+63`, 56 байт):** Энергетические проекции 7 линий плоскости Фано ($L_1 \dots L_7$).
-* **Слоты `8..11` (`+64..+95`, 32 байта):** Октонионный базис $\mathbb{O}$ (`e0..e7`), где пары $(e_1,e_2), (e_3,e_4), (e_5,e_6)$ соответствуют трём поколениям и осям $(X, Y, Z)$, а **$e_7 \neq 0$** выступает стабилизатором горизонта отскока ($r_{\min} \ge 1$).
-* **Слоты `12..19` (`+96..+159`, 64 байта):** Фрактальные указатели (`parent_ptr`, `sub_cluster_ptr`) и 6 предрасчитанных соседей бутылки Клейна (`±X, ±Y, ±Z`).
-* **Слот `20` (`+160..+167`, 8 байт):** Полезная нагрузка БД (`payload`).
 
-### 2. Структура модулей
-* `src/!i.asm` — линейный (zero-branching) оператор **`!i`** (символ `op_i`).
-* `src/klein_5x5x5.asm` — инициализация кластера `5×5×5` (`125` ячеек = `21 000` байт) в топологии бутылки Клейна с перекрутом Мёбиуса по оси $X$ ($y \to 4 - y$) и стабилизатором горизонта $e_7$ в центре $(2,2,2)$.
-* `src/fractal_db.asm` — линейный аллокатор арены памяти и фрактальное масштабирование ($125^N$ ячеек) через `db_fractal_unpack` и свёртку `db_fractal_archive`.
-* `src/fano_octonion.asm` — умножение октонионов на ориентированной плоскости Фано (`fano_mul_octonion`, сохраняет норму $|a \cdot b|^2 = |a|^2 |b|^2$).
-* `src/db_ops.asm` — сквозной API базы данных (`db_put`, `db_get`) с октонионной подписью ключей и фрактальным разрешением коллизий.
+1. Database Cell (168 bytes = 21 qwords)
 
-## Производительность (macOS x86-64, вызов через Python `ctypes`)
-* **Запись (`db_put`):** ~664 000 ops/sec (`15.05 ms` на 10 000 ключей)
-* **Чтение (`db_get`):** ~615 000 ops/sec (`16.25 ms` на 10 000 ключей)
+The cell_168_t structure is designed around the symmetry LCM(24, 21) = 168:
+• Slot 0 (+0..+7, 8 bytes): !i control word (phase \(\in \mathbb{Z}_{4}\), mod_4, direction, entropy_arrow, and two internal counters cycle_24 \(\mathinner{\;\left(\mod \,24\right)}\) and cycle_21 \(\mathinner{\;\left(\mod \,21\right)}\) that synchronize on the 168th clock cycle).
+• Slots 1..7 (+8..+63, 56 bytes): Energy projections of the 7 lines of the Fano plane (\(L_1 \dots L_7\)).
+• Slots 8..11 (+64..+95, 32 bytes): Octonion basis \(\mathbb{O}\) (e0..e7), where pairs (e₁, e₂), (e₃, e₄), (e₅, e₆) correspond to three generations and axes (X, Y, Z), while e₇ ≠ 0 acts as a bounce horizon stabilizer (\(r_{\min} \ge 1\)).
+• Slots 12..19 (+96..+159, 64 bytes): Fractal pointers (parent_ptr, sub_cluster_ptr) and 6 precomputed Klein bottle neighbors (± X, ± Y, ± Z).
+• Slot 20 (+160..+167, 8 bytes): Database payload (payload).
 
-## Сборка и запуск тестов
+2. Module Structure
+
+• src/!i.asm — Branchless (zero-branching) !i operator (symbol op_i).
+• src/klein_5x5x5.asm — Initialization of a 5×5×5 cluster (125 cells = 21,000 bytes) in a Klein bottle topology with a Möbius twist along the X-axis (y → 4 - y) and a horizon stabilizer e₇ at the center (2, 2, 2).
+• src/fractal_db.asm — Linear memory arena allocator and fractal scaling (\(125^{N}\) cells) via db_fractal_unpack and folding via db_fractal_archive.
+• src/fano_octonion.asm — Octonion multiplication on the oriented Fano plane (fano_mul_octonion, preserves norm \(\vert{}a \cdot b\vert{}^2 = \vert{}a\vert{}^2 \vert{}b\vert{}^2\)).
+• src/db_ops.asm — End-to-end database API (db_put, db_get) with octonion key signatures and fractal collision resolution.
+
+Performance (macOS x86-64, called via Python ctypes)
+
+• Write (db_put): ~664,000 ops/sec (15.05 ms per 10,000 keys)
+• Read (db_get): ~615,000 ops/sec (16.25 ms per 10,000 keys)
+
+Build and Run Tests
 
 ```bash
 make clean && make
