@@ -7,10 +7,13 @@ SRC_I    = src/!i.asm
 SRC_KL   = src/klein_5x5x5.asm
 SRC_FR   = src/fractal_db.asm
 SRC_FN   = src/fano_octonion.asm
+SRC_DB   = src/db_ops.asm
+
 OBJ_I    = build/op_i.o
 OBJ_KL   = build/klein_5x5x5.o
 OBJ_FR   = build/fractal_db.o
 OBJ_FN   = build/fano_octonion.o
+OBJ_DB   = build/db_ops.o
 LIB_OUT  = build/libeuler.dylib
 
 all: $(LIB_OUT)
@@ -30,8 +33,11 @@ $(OBJ_FR): $(SRC_FR) include/cell_168.inc | build
 $(OBJ_FN): $(SRC_FN) include/cell_168.inc | build
 	$(ASM) $(ASMFLAGS) "$(SRC_FN)" -o $(OBJ_FN)
 
-$(LIB_OUT): $(OBJ_I) $(OBJ_KL) $(OBJ_FR) $(OBJ_FN)
-	$(CC) -arch x86_64 -dynamiclib $(OBJ_I) $(OBJ_KL) $(OBJ_FR) $(OBJ_FN) -o $(LIB_OUT)
+$(OBJ_DB): $(SRC_DB) include/cell_168.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_DB)" -o $(OBJ_DB)
+
+$(LIB_OUT): $(OBJ_I) $(OBJ_KL) $(OBJ_FR) $(OBJ_FN) $(OBJ_DB)
+	$(CC) -arch x86_64 -dynamiclib $(OBJ_I) $(OBJ_KL) $(OBJ_FR) $(OBJ_FN) $(OBJ_DB) -o $(LIB_OUT)
 
 clean:
 	rm -rf build
