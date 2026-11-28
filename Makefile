@@ -1,45 +1,58 @@
-ASM      = nasm
-CC       = clang
-ASMFLAGS = -f macho64 -Iinclude/
-CFLAGS   = -O2 -Wall -Wextra -arch x86_64 -Iinclude/
+ASM     := nasm
+UNAME_S := $(shell uname -s)
 
-SRC_I    = src/!i.asm
-SRC_KL   = src/klein_5x5x5.asm
-SRC_FR   = src/fractal_db.asm
-SRC_FN   = src/fano_octonion.asm
-SRC_DB   = src/db_ops.asm
+ifeq ($(UNAME_S),Darwin)
+    CC       := clang
+    ASMFLAGS := -f macho64 -Iinclude/
+    LDFLAGS  := -arch x86_64 -dynamiclib
+    LIB_EXT  := dylib
+else
+    CC       := gcc
+    ASMFLAGS := -f elf64 -Iinclude/
+    LDFLAGS  := -shared -fPIC -Wl,-z,noexecstack
+    LIB_EXT  := so
+endif
 
-OBJ_I    = build/op_i.o
-OBJ_KL   = build/klein_5x5x5.o
-OBJ_FR   = build/fractal_db.o
-OBJ_FN   = build/fano_octonion.o
-OBJ_DB   = build/db_ops.o
-LIB_OUT  = build/libeuler.dylib
+SRC_I   := src/!i.asm
+SRC_KL  := src/klein_5x5x5.asm
+SRC_FR  := src/fractal_db.asm
+SRC_FN  := src/fano_octonion.asm
+SRC_DB  := src/db_ops.asm
+
+OBJS    := build/op_i.o build/klein_5x5x5.o build/fractal_db.o build/fano_octonion.o build/db_ops.o
+LIB_OUT := build/libeuler.$(LIB_EXT)
 
 all: $(LIB_OUT)
 
 build:
 	mkdir -p build
 
-$(OBJ_I): $(SRC_I) include/cell_i.inc | build
-	$(ASM) $(ASMFLAGS) "$(SRC_I)" -o $(OBJ_I)
+build/op_i.o: $(SRC_I) include/cell_i.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_I)" -o $@
 
-$(OBJ_KL): $(SRC_KL) include/cell_168.inc | build
-	$(ASM) $(ASMFLAGS) "$(SRC_KL)" -o $(OBJ_KL)
+build/klein_5x5x5.o: $(SRC_KL) include/cell_168.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_KL)" -o $@
 
-$(OBJ_FR): $(SRC_FR) include/cell_168.inc | build
-	$(ASM) $(ASMFLAGS) "$(SRC_FR)" -o $(OBJ_FR)
+build/fractal_db.o: $(SRC_FR) include/cell_168.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_FR)" -o $@
 
-$(OBJ_FN): $(SRC_FN) include/cell_168.inc | build
-	$(ASM) $(ASMFLAGS) "$(SRC_FN)" -o $(OBJ_FN)
+build/fano_octonion.o: $(SRC_FN) include/cell_168.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_FN)" -o $@
 
-$(OBJ_DB): $(SRC_DB) include/cell_168.inc | build
-	$(ASM) $(ASMFLAGS) "$(SRC_DB)" -o $(OBJ_DB)
+build/db_ops.o: $(SRC_DB) include/cell_168.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_DB)" -o $@
 
-$(LIB_OUT): $(OBJ_I) $(OBJ_KL) $(OBJ_FR) $(OBJ_FN) $(OBJ_DB)
-	$(CC) -arch x86_64 -dynamiclib $(OBJ_I) $(OBJ_KL) $(OBJ_FR) $(OBJ_FN) $(OBJ_DB) -o $(LIB_OUT)
+$(LIB_OUT): $(OBJS)
+	$(CC) $(LDFLAGS) $(OBJS) -o $(LIB_OUT)
+
+test: $(LIB_OUT)
+	PYTHONPATH=tests python3 tests/test_op_i.py
+	PYTHONPATH=tests python3 tests/test_klein_168.py
+	PYTHONPATH=tests python3 tests/test_fractal.py
+	PYTHONPATH=tests python3 tests/test_fano.py
+	PYTHONPATH=tests python3 tests/test_db_api.py
 
 clean:
 	rm -rf build
 
-.PHONY: all clean
+.PHONY: all test clean

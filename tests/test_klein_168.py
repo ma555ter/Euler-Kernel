@@ -1,8 +1,7 @@
 import ctypes
-from pathlib import Path
+from loader import load_kernel
 
-lib_path = Path(__file__).resolve().parent.parent / "build" / "libeuler.dylib"
-euler = ctypes.CDLL(str(lib_path))
+euler = load_kernel()
 
 class Cell168(ctypes.Structure):
     pass
@@ -43,12 +42,9 @@ def main():
     zero = 0
     full_cycle = 168
 
-    # 1. Перекрут Клейна: (4, 1, 0) +X -> (0, 3, 0)
     assert cluster[idx(4, 1, 0)].neighbors[zero] == ctypes.addressof(cluster[idx(0, 3, 0)])
-    # 2. Горизонт e7 в центре (2, 2, 2)
     assert cluster[idx(2, 2, 2)].e7 == 1
 
-    # 3. Прогоняем 168 тактов на ячейке (0,0,0) и проверяем резонанс 24 x 21 = 168
     cell = cluster[zero]
     closed_ticks = []
     for tick in range(1, full_cycle + 1):
@@ -56,11 +52,8 @@ def main():
         if cell.closed == 1:
             closed_ticks.append(tick)
 
-    print(f"Size: {ctypes.sizeof(Cell168)}B (21 qwords) | Cluster: {ctypes.sizeof(cluster)}B")
-    print(f"Sync ticks (closed==1) in 1..168: {closed_ticks}")
-    print(f"At tick 168: cycle_24={cell.cycle_24}, cycle_21={cell.cycle_21}, turns_left={cell.turns_to_close}")
-    assert closed_ticks == [full_cycle], f"Expected resonance only at tick 168, got {closed_ticks}"
-    print("ALL CHECKS PASSED: LCM(24, 21) = 168 resonance verified!")
+    assert closed_ticks == [full_cycle]
+    print("Klein 5x5x5 & LCM(24,21)=168 verified!")
 
 if __name__ == "__main__":
     main()

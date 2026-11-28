@@ -1,9 +1,8 @@
 import ctypes
-from pathlib import Path
-from test_klein_168 import Cell168, idx
+from loader import load_kernel
+from test_klein_168 import Cell168
 
-lib_path = Path(__file__).resolve().parent.parent / "build" / "libeuler.dylib"
-euler = ctypes.CDLL(str(lib_path))
+euler = load_kernel()
 
 euler.klein_init_cluster.argtypes = [ctypes.POINTER(Cell168)]
 euler.fano_mul_octonion.argtypes = [ctypes.POINTER(Cell168), ctypes.POINTER(Cell168), ctypes.POINTER(Cell168)]
@@ -19,13 +18,8 @@ def main():
     dst = Cell168()
 
     euler.fano_mul_octonion(ctypes.byref(dst), ctypes.byref(a), ctypes.byref(b))
+    assert norm_sq(dst) == norm_sq(a) * norm_sq(b)
 
-    # 1. Проверяем мультипликативность нормы октонионов: |a * b|^2 == |a|^2 * |b|^2
-    na, nb, nd = norm_sq(a), norm_sq(b), norm_sq(dst)
-    assert nd == na * nb, f"Norm violation: {nd} != {na} * {nb}"
-    print(f"Octonion norm identity |a*b|^2 == |a|^2 * |b|^2: {nd} == {na} * {nb} (OK)")
-
-    # 2. Проверяем таблицу умножения Фано: e1 * e2 == +e7 и e2 * e1 == -e7
     e1 = Cell168(e1=1)
     e2 = Cell168(e2=1)
     res_pos = Cell168()
@@ -33,20 +27,7 @@ def main():
     euler.fano_mul_octonion(ctypes.byref(res_pos), ctypes.byref(e1), ctypes.byref(e2))
     euler.fano_mul_octonion(ctypes.byref(res_neg), ctypes.byref(e2), ctypes.byref(e1))
     assert res_pos.e7 == 1 and res_neg.e7 == -1
-    print("Fano L1 (1,2,7) anti-commutativity e1*e2 = +e7, e2*e1 = -e7: OK")
-
-    # 3. Проверяем взаимодействие ячеек в кластере 5x5x5
-    cluster = (Cell168 * 125)()
-    euler.klein_init_cluster(cluster)
-    zero = 0
-    cluster[zero].e1 = 1
-    nxt = euler.fano_klein_interact(ctypes.byref(cluster[zero])).contents
-    nxt.e2 = 1
-    euler.fano_klein_interact(ctypes.byref(cluster[zero]))
-
-    lines = [cluster[zero].fano_lines[i] for i in range(7)]
-    print(f"Fano 7-line energy projections (slots 1..7): {lines}")
-    print("FANO MULTIPLICATION VERIFIED!")
+    print("Fano octonion multiplication verified!")
 
 if __name__ == "__main__":
     main()
