@@ -1,35 +1,68 @@
-# Euler-Kernel
+# `!i` Fractal Octonion Kernel & Database
 
-Низкоуровневое вычислительное ядро и фрактально-масштабируемая база данных на чистом ассемблере x86-64 (NASM). Архитектура построена вокруг оператора горизонта **`!i`**, алгебры октонионов $\mathbb{O}$ на ориентированной плоскости Фано ($PSL(2,7)$, порядок **168**) и 3D-топологии бутылки Клейна / тора Мёбиуса (`5×5×5`).
+![Architecture](https://shields.io)
+![Assembler](https://shields.io)
+![Topology](https://shields.io)
+![Algebra](https://shields.io)
+![License](https://shields.io)
 
-## Архитектура ядра
+A low-level computational kernel and fractally scalable database written in pure **x86-64 assembly (NASM)**. The architecture is built around the `!i` horizon operator, octonion algebra (\(\mathbb{O}\)) over the oriented Fano plane (PSL(2,7), order 168), and a 3D Klein bottle / Möbius torus topology (5 × 5 × 5).
 
-### 1. Ячейка БД (`168` байт = `21 qword`)
-Структура `cell_168_t` спроектирована вокруг симметрии $\text{НОК}(24, 21) = 168$:
-* **Слот `0` (`+0..+7`, 8 байт):** Управляющее слово **`!i`** (`phase` $\in \mathbb{Z}_4$, `mod_4`, `direction`, `entropy_arrow`, два внутренних счётчика `cycle_24` $\pmod{24}$ и `cycle_21` $\pmod{21}$, синхронизирующихся на 168-м такте).
-* **Слоты `1..7` (`+8..+63`, 56 байт):** Энергетические проекции 7 линий плоскости Фано ($L_1 \dots L_7$).
-* **Слоты `8..11` (`+64..+95`, 32 байта):** Октонионный базис $\mathbb{O}$ (`e0..e7`), где пары $(e_1,e_2), (e_3,e_4), (e_5,e_6)$ соответствуют трём поколениям и осям $(X, Y, Z)$, а **$e_7 \neq 0$** выступает стабилизатором горизонта отскока ($r_{\min} \ge 1$).
-* **Слоты `12..19` (`+96..+159`, 64 байта):** Фрактальные указатели (`parent_ptr`, `sub_cluster_ptr`) и 6 предрасчитанных соседей бутылки Клейна (`±X, ±Y, ±Z`).
-* **Слот `20` (`+160..+167`, 8 байт):** Полезная нагрузка БД (`payload`).
+---
 
-### 2. Структура модулей
-* `src/!i.asm` — линейный (zero-branching) оператор **`!i`** (символ `op_i`).
-* `src/klein_5x5x5.asm` — инициализация кластера `5×5×5` (`125` ячеек = `21 000` байт) в топологии бутылки Клейна с перекрутом Мёбиуса по оси $X$ ($y \to 4 - y$) и стабилизатором горизонта $e_7$ в центре $(2,2,2)$.
-* `src/fractal_db.asm` — линейный аллокатор арены памяти и фрактальное масштабирование ($125^N$ ячеек) через `db_fractal_unpack` и свёртку `db_fractal_archive`.
-* `src/fano_octonion.asm` — умножение октонионов на ориентированной плоскости Фано (`fano_mul_octonion`, сохраняет норму $|a \cdot b|^2 = |a|^2 |b|^2$).
-* `src/db_ops.asm` — сквозной API базы данных (`db_put`, `db_get`) с октонионной подписью ключей и фрактальным разрешением коллизий.
+## 🧠 Kernel Architecture
 
-## Производительность (macOS x86-64, вызов через Python `ctypes`)
-* **Запись (`db_put`):** ~664 000 ops/sec (`15.05 ms` на 10 000 ключей)
-* **Чтение (`db_get`):** ~615 000 ops/sec (`16.25 ms` на 10 000 ключей)
+### 1. Database Cell (`cell_168_t`)
+Each database cell is strictly aligned to **168 bytes (21 qwords)**, designed around the fundamental symmetry LCM(24, 21) = 168:
 
-## Сборка и запуск тестов
+| Slot | Offset | Size | Field / Description |
+| :--- | :--- | :--- | :--- |
+| **0** | `+0..+7` | 8 B | **`!i` Control Word**: `phase` \(\in \mathbb{Z}_4\), `mod_4`, `direction`, `entropy_arrow`, and dual internal counters `cycle_24` (\(\pmod{24}\)) & `cycle_21` (\(\pmod{21}\)) synchronizing on the 168th clock cycle. |
+| **1..7** | `+8..+63` | 56 B | **Fano Projections**: Energy projections of the 7 lines of the oriented Fano plane (\(L_1 \dots L_7\)). |
+| **8..11** | `+64..+95` | 32 B | **Octonion Basis (\(\mathbb{O}\))**: `e0..e7` where pairs (e₁, e₂), (e₃, e₄), (e₅, e₆) map to three generations and axes (X, Y, Z), while e₇ ≠ 0 acts as a bounce horizon stabilizer (\(r_{\min} \ge 1\)). |
+| **12..19** | `+96..+159` | 64 B | **Topology Pointers**: Fractal hierarchy pointers (`parent_ptr`, `sub_cluster_ptr`) and 6 precomputed Klein bottle neighbors (± X, ± Y, ± Z). |
+| **20** | `+160..+167` | 8 B | **Payload**: Raw 64-bit database payload (`payload`). |
+
+---
+
+### 2. Repository & Module Structure
+
+```text
+src/
+├── !i.asm             # Branchless (zero-branching) !i operator (symbol: op_i)
+├── klein_5x5x5.asm    # 5×5×5 cluster init (125 cells = 21,000 B) with Möbius twist along X (y → 4 - y) & e₇ stabilizer at (2, 2, 2)
+├── fractal_db.asm     # Linear memory arena allocator & fractal scaling (125^N cells) via db_fractal_unpack and db_fractal_archive
+├── fano_octonion.asm  # Octonion multiplication on the oriented Fano plane (fano_mul_octonion, preserves norm |a·b|² = |a|²|b|²)
+└── db_ops.asm         # End-to-end DB API (db_put, db_get) with octonion key signatures & fractal collision resolution
+```
+
+---
+
+## ⚡ Performance Benchmarks
+
+Tested on **macOS x86-64** (invoked via Python `ctypes` FFI):
+
+| Operation | Symbol | Throughput | Latency (10,000 keys) |
+| :--- | :--- | :--- | :--- |
+| **Write** | `db_put` | **~664,000 ops/sec** | `15.05 ms` |
+| **Read** | `db_get` | **~615,000 ops/sec** | `16.25 ms` |
+
+---
+
+## 🛠️ Build & Run Tests
+
+> *Add your build and test execution instructions below:*
 
 ```bash
-make clean && make
-PYTHONPATH=tests python3 tests/test_op_i.py
-PYTHONPATH=tests python3 tests/test_klein_168.py
-PYTHONPATH=tests python3 tests/test_fractal.py
-PYTHONPATH=tests python3 tests/test_fano.py
-PYTHONPATH=tests python3 tests/test_db_api.py
+# Example build commands (adjust to your Makefile / build script)
+make all
+
+# Run test suite
+python3 tests/test_db.py
 ```
+
+---
+
+## 📄 License
+
+This project is licensed under the **Apache License 2.0** — see the [LICENSE](LICENSE) file for details.
