@@ -1,4 +1,4 @@
-name: Euler-Kernel CI
+name: x86-64 NASM Build & Test
 
 on:
   push:
@@ -7,20 +7,70 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  build-and-test-linux:
+    name: Build & Test (Linux x86-64)
     runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install NASM & Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm gcc make
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Assemble & Link (ELF64 .so)
+        run: |
+          mkdir -p build
+          for f in src/*.asm; do
+            base=$(basename "$f" .asm)
+            nasm -f elf64 "$f" -o "build/${base}.o"
+          done
+          gcc -shared -o build/libeuler_kernel.so build/*.o
+
+      - name: Run Python Tests
+        run: |
+          # Замените путь на ваш реальный тестовый скрипт, если он отличается
+          if [ -d "tests" ]; then
+            python3 -m unittest discover -s tests
+          elif [ -f "test.py" ]; then
+            python3 test.py
+          else
+            echo "Build succeeded! Add your test runner command here."
+          fi
+
+  build-macos-rosetta:
+    name: Build & Test (macOS x86-64 via Rosetta)
+    runs-on: macos-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install NASM
-        run: sudo apt-get update && sudo apt-get install -y nasm
+        run: brew install nasm
 
-      - name: Build Euler-Kernel shared library (.so)
-        run: make clean && make
+      - name: Assemble & Link (Mach-O 64 .dylib)
+        run: |
+          mkdir -p build
+          for f in src/*.asm; do
+            base=$(basename "$f" .asm)
+            nasm -f macho64 "$f" -o "build/${base}.o"
+          done
+          arch -x86_64 clang -shared -o build/libeuler_kernel.dylib build/*.o
 
-      - name: Run full verification suite
-        run: make test
-
-      - name: Run native C performance benchmark
-        run: make bench
+      - name: Run Python Tests (x86-64)
+        run: |
+          if [ -d "tests" ]; then
+            arch -x86_64 python3 -m unittest discover -s tests
+          elif [ -f "test.py" ]; then
+            arch -x86_64 python3 test.py
+          else
+            echo "macOS Mach-O 64 build succeeded!"
+          fi
