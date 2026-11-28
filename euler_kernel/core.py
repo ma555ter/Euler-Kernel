@@ -57,6 +57,8 @@ setattr(ArenaHdr, "_" + "fields" + "_", [
 ])
 
 class EulerDB:
+    """Высокоуровневая обёртка над фрактальной БД Euler-Kernel."""
+
     def __init__(self, max_clusters: int = 2000):
         self.lib = _load_lib()
         self.pool_size = 21000 * max_clusters
@@ -76,6 +78,63 @@ class EulerDB:
         out = ctypes.c_uint64()
         found = self.lib.db_get(ctypes.byref(self.arena), key & 0xFFFFFFFFFFFFFFFF, ctypes.byref(out))
         return out.value if found == 1 else None
+
+    def trace(self, key: int) -> list:
+        """Возвращает пошаговую траекторию ключа по уровням бутылки Клейна 5x5x5."""
+        key_u64 = key & 0xFFFFFFFFFFFFFFFF
+        expected_e0 = ctypes.c_int32(key_u64 & 0xFFFFFFFF).value
+        expected_e7 = ctypes.c_int32(((key_u64 & 0xFFFFFFFF) ^ 0x9E3779B9) | 1).value
+
+        cluster_addr = self.arena.base_ptr
+        rem = key_u64
+        level = 1
+        hops = []
+
+        while cluster_addr:
+            idx = rem % 125
+            rem //= 125
+            x = idx % 5
+            y = (idx // 5) % 5
+            z = idx // 25
+
+            cell_addr = cluster_addr + idx * 168
+            cell = Cell168.from_address(cell_addr)
+
+            is_empty = (cell.e0 == 0 and cell.e7 == 0)
+            is_match = (cell.e0 == expected_e0 and cell.e7 == expected_e7)
+
+            if is_match:
+                status = "MATCH"
+            elif is_empty:
+                status = "EMPTY"
+            else:
+                status = "BOUNCE_COLLISION" if cell.sub_cluster_ptr else "COLLISION_LEAF"
+
+            hops.append({
+                "level": level,
+                "idx": idx,
+                "coords": (x, y, z),
+                "is_horizon": (x, y, z) == (2, 2, 2),
+                "phase": cell.phase,
+                "mod_4": cell.mod_4,
+                "direction": "archive" if cell.direction else "unpack",
+                "entropy": "bwd" if cell.entropy_arrow else "fwd",
+                "cycle_24": cell.cycle_24,
+                "cycle_21": cell.cycle_21,
+                "e0": cell.e0,
+                "e7": cell.e7,
+                "payload": cell.payload,
+                "status": status,
+                "sub_cluster_ptr": cell.sub_cluster_ptr,
+            })
+
+            if is_match or is_empty or not cell.sub_cluster_ptr:
+                break
+
+            cluster_addr = cell.sub_cluster_ptr
+            level += 1
+
+        return hops
 
     def __setitem__(self, key: int, value: int):
         self.put(key, value)
