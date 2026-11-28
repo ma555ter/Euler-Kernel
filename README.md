@@ -1,33 +1,55 @@
-# Euler-Kernel
+# `!i` Fractal Octonion Kernel & Database
 
-A low-level computational kernel and fractally scalable database written in pure x86-64 assembly (NASM). The architecture is built around the horizon operator !i, octonion algebra \(\mathbb{O}\) on the oriented Fano plane (PSL(2,7), order 168), and a 3D Klein bottle / Möbius torus topology (5×5×5).
+![Architecture](https://shields.io)
+![Assembler](https://shields.io)
+![Topology](https://shields.io)
+![Algebra](https://shields.io)
 
-Kernel Architecture
+A low-level computational kernel and fractally scalable database written in pure **x86-64 assembly (NASM)**. The architecture is built around the `!i` horizon operator, octonion algebra (\(\mathbb{O}\)) over the oriented Fano plane (PSL(2,7), order 168), and a 3D Klein bottle / Möbius torus topology (5 × 5 × 5).
 
+---
 
-1. Database Cell (168 bytes = 21 qwords)
+## 🧠 Kernel Architecture
 
-The cell_168_t structure is designed around the symmetry LCM(24, 21) = 168:
-Slot 0 (+0..+7, 8 bytes): !i control word (phase \(\in \mathbb{Z}_{4}\), mod_4, direction, entropy_arrow, and two internal counters cycle_24 \(\mathinner{\;\left(\mod \,24\right)}\) and cycle_21 \(\mathinner{\;\left(\mod \,21\right)}\) that synchronize on the 168th clock cycle).
-Slots 1..7 (+8..+63, 56 bytes): Energy projections of the 7 lines of the Fano plane (\(L_1 \dots L_7\)).
-Slots 8..11 (+64..+95, 32 bytes): Octonion basis \(\mathbb{O}\) (e0..e7), where pairs (e₁, e₂), (e₃, e₄), (e₅, e₆) correspond to three generations and axes (X, Y, Z), while e₇ ≠ 0 acts as a bounce horizon stabilizer (\(r_{\min} \ge 1\)).
-Slots 12..19 (+96..+159, 64 bytes): Fractal pointers (parent_ptr, sub_cluster_ptr) and 6 precomputed Klein bottle neighbors (± X, ± Y, ± Z).
-Slot 20 (+160..+167, 8 bytes): Database payload (payload).
+### 1. Database Cell (`cell_168_t`)
+Each database cell is strictly aligned to **168 bytes (21 qwords)**, designed around the fundamental symmetry LCM(24, 21) = 168:
 
-2. Module Structure
+| Slot | Offset | Size | Field / Description |
+| :--- | :--- | :--- | :--- |
+| **0** | `+0..+7` | 8 B | **`!i` Control Word**: `phase` \(\in \mathbb{Z}_4\), `mod_4`, `direction`, `entropy_arrow`, and dual internal counters `cycle_24` (\(\pmod{24}\)) & `cycle_21` (\(\pmod{21}\)) synchronizing on the 168th clock cycle. |
+| **1..7** | `+8..+63` | 56 B | **Fano Projections**: Energy projections of the 7 lines of the oriented Fano plane (\(L_1 \dots L_7\)). |
+| **8..11** | `+64..+95` | 32 B | **Octonion Basis (\(\mathbb{O}\))**: `e0..e7` where pairs (e₁, e₂), (e₃, e₄), (e₅, e₆) map to three generations and axes (X, Y, Z), while e₇ ≠ 0 acts as a bounce horizon stabilizer (\(r_{\min} \ge 1\)). |
+| **12..19** | `+96..+159` | 64 B | **Topology Pointers**: Fractal hierarchy pointers (`parent_ptr`, `sub_cluster_ptr`) and 6 precomputed Klein bottle neighbors (± X, ± Y, ± Z). |
+| **20** | `+160..+167` | 8 B | **Payload**: Raw 64-bit database payload (`payload`). |
 
-• src/!i.asm — Branchless (zero-branching) !i operator (symbol op_i).
-• src/klein_5x5x5.asm — Initialization of a 5×5×5 cluster (125 cells = 21,000 bytes) in a Klein bottle topology with a Möbius twist along the X-axis (y → 4 - y) and a horizon stabilizer e₇ at the center (2, 2, 2).
-• src/fractal_db.asm — Linear memory arena allocator and fractal scaling (\(125^{N}\) cells) via db_fractal_unpack and folding via db_fractal_archive.
-• src/fano_octonion.asm — Octonion multiplication on the oriented Fano plane (fano_mul_octonion, preserves norm \(\vert{}a \cdot b\vert{}^2 = \vert{}a\vert{}^2 \vert{}b\vert{}^2\)).
-• src/db_ops.asm — End-to-end database API (db_put, db_get) with octonion key signatures and fractal collision resolution.
+---
 
-Performance (macOS x86-64, called via Python ctypes)
+### 2. Repository & Module Structure
 
-• Write (db_put): ~664,000 ops/sec (15.05 ms per 10,000 keys)
-• Read (db_get): ~615,000 ops/sec (16.25 ms per 10,000 keys)
+```text
+src/
+├── !i.asm             # Branchless (zero-branching) !i operator (symbol: op_i)
+├── klein_5x5x5.asm    # 5×5×5 cluster init (125 cells = 21,000 B) with Möbius twist along X (y → 4 - y) & e₇ stabilizer at (2, 2, 2)
+├── fractal_db.asm     # Linear memory arena allocator & fractal scaling (125^N cells) via db_fractal_unpack and db_fractal_archive
+├── fano_octonion.asm  # Octonion multiplication on the oriented Fano plane (fano_mul_octonion, preserves norm |a·b|² = |a|²|b|²)
+└── db_ops.asm         # End-to-end DB API (db_put, db_get) with octonion key signatures & fractal collision resolution
+```
 
-Build and Run Tests
+---
+
+## ⚡ Performance Benchmarks
+
+Tested on **macOS x86-64** (invoked via Python `ctypes` FFI):
+
+| Operation | Symbol | Throughput | Latency (10,000 keys) |
+| :--- | :--- | :--- | :--- |
+| **Write** | `db_put` | **~664,000 ops/sec** | `15.05 ms` |
+| **Read** | `db_get` | **~615,000 ops/sec** | `16.25 ms` |
+
+---
+
+## 🛠️ Build & Run Tests
+
 
 ```bash
 make clean && make
