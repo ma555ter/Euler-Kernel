@@ -141,3 +141,77 @@ db_fractal_archive:
 .leaf_cell:
     mov  rax, [rdi + cell_168_t.payload]
     ret
+
+section .text
+    global db_arena_rebase
+
+%ifidn __OUTPUT_FORMAT__, macho64
+    global _db_arena_rebase
+    _db_arena_rebase:
+        jmp db_arena_rebase
+%endif
+
+; ----------------------------------------------------------------------------
+; uint64_t db_arena_rebase(arena_hdr_t *arena, void *new_base)
+; rdi = заголовок арены (содержит старый base_ptr на +0 и offset на +16)
+; rsi = новый базовый адрес буфера (после загрузки с диска или mmap)
+; Пересчитывает все ненулевые внутренние указатели (parent_ptr, sub_cluster_ptr,
+; neighbors[0..5]) во всех активных ячейках на дельту (new_base - old_base).
+; Возврат: rax = количество релоцированных ячеек.
+; ----------------------------------------------------------------------------
+db_arena_rebase:
+    mov  rax, [rdi + 0]         ; rax = old_base
+    mov  [rdi + 0], rsi         ; обновляем base_ptr = new_base
+    mov  r8, rsi
+    sub  r8, rax                ; r8 = delta (new_base - old_base)
+    jz   .done_zero             ; Если адрес совпал — релокация не требуется
+
+    ; Вычисляем общее количество активных ячеек: rcx = offset / 168
+    mov  rax, [rdi + 16]        ; rax = offset в байтах
+    xor  edx, edx
+    mov  r9d, CELL_SIZE         ; 168
+    div  r9                     ; rax = total_cells
+    mov  rcx, rax
+    test rcx, rcx
+    jz   .done_zero
+
+    mov  rdx, rsi               ; rdx = указатель на текущую ячейку (начиная с new_base)
+    xor  r9d, r9d               ; r9  = счётчик обработанных ячеек
+
+.rebase_loop:
+    ; 1. parent_ptr (+96)
+    mov  r10, [rdx + cell_168_t.parent_ptr]
+    test r10, r10
+    jz   .skip_parent
+    add  [rdx + cell_168_t.parent_ptr], r8
+.skip_parent:
+
+    ; 2. sub_cluster_ptr (+104)
+    mov  r10, [rdx + cell_168_t.sub_cluster_ptr]
+    test r10, r10
+    jz   .skip_sub
+    add  [rdx + cell_168_t.sub_cluster_ptr], r8
+.skip_sub:
+
+    ; 3. neighbors[0..5] (+112..+159) — всегда ненулевые в инициализированном кластере
+%assign n 0
+%rep 6
+    mov  r10, [rdx + cell_168_t.neighbors + n*8]
+    test r10, r10
+    jz   .skip_neigh_%+n
+    add  [rdx + cell_168_t.neighbors + n*8], r8
+.skip_neigh_%+n:
+%assign n n+1
+%endrep
+
+    add  rdx, CELL_SIZE
+    inc  r9
+    dec  rcx
+    jnz  .rebase_loop
+
+    mov  rax, r9
+    ret
+
+.done_zero:
+    xor  eax, eax
+    ret

@@ -44,6 +44,7 @@ cell_168_t* klein_step_168(cell_168_t *cell);
 cell_168_t* db_arena_init(arena_hdr_t *arena, void *mem_pool, uint64_t capacity);
 cell_168_t* db_fractal_unpack(arena_hdr_t *arena, cell_168_t *cell);
 uint64_t    db_fractal_archive(cell_168_t *cell);
+uint64_t    db_arena_rebase(arena_hdr_t *arena, void *new_base);
 
 void        fano_mul_octonion(cell_168_t *dst, const cell_168_t *a, const cell_168_t *b);
 cell_168_t* fano_klein_interact(cell_168_t *cell);
