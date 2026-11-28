@@ -8,11 +8,11 @@ Kernel Architecture
 1. Database Cell (168 bytes = 21 qwords)
 
 The cell_168_t structure is designed around the symmetry LCM(24, 21) = 168:
-# Slot 0 (+0..+7, 8 bytes): !i control word (phase \(\in \mathbb{Z}_{4}\), mod_4, direction, entropy_arrow, and two internal counters cycle_24 \(\mathinner{\;\left(\mod \,24\right)}\) and cycle_21 \(\mathinner{\;\left(\mod \,21\right)}\) that synchronize on the 168th clock cycle).
+Slot 0 (+0..+7, 8 bytes): !i control word (phase \(\in \mathbb{Z}_{4}\), mod_4, direction, entropy_arrow, and two internal counters cycle_24 \(\mathinner{\;\left(\mod \,24\right)}\) and cycle_21 \(\mathinner{\;\left(\mod \,21\right)}\) that synchronize on the 168th clock cycle).
 # Slots 1..7 (+8..+63, 56 bytes): Energy projections of the 7 lines of the Fano plane (\(L_1 \dots L_7\)).
-• Slots 8..11 (+64..+95, 32 bytes): Octonion basis \(\mathbb{O}\) (e0..e7), where pairs (e₁, e₂), (e₃, e₄), (e₅, e₆) correspond to three generations and axes (X, Y, Z), while e₇ ≠ 0 acts as a bounce horizon stabilizer (\(r_{\min} \ge 1\)).
-• Slots 12..19 (+96..+159, 64 bytes): Fractal pointers (parent_ptr, sub_cluster_ptr) and 6 precomputed Klein bottle neighbors (± X, ± Y, ± Z).
-• Slot 20 (+160..+167, 8 bytes): Database payload (payload).
+Slots 8..11 (+64..+95, 32 bytes): Octonion basis \(\mathbb{O}\) (e0..e7), where pairs (e₁, e₂), (e₃, e₄), (e₅, e₆) correspond to three generations and axes (X, Y, Z), while e₇ ≠ 0 acts as a bounce horizon stabilizer (\(r_{\min} \ge 1\)).
+Slots 12..19 (+96..+159, 64 bytes): Fractal pointers (parent_ptr, sub_cluster_ptr) and 6 precomputed Klein bottle neighbors (± X, ± Y, ± Z).
+Slot 20 (+160..+167, 8 bytes): Database payload (payload).
 
 2. Module Structure
 
