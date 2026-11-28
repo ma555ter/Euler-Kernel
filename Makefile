@@ -4,11 +4,13 @@ UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
     CC       := clang
     ASMFLAGS := -f macho64 -Iinclude/
+    CFLAGS   := -O3 -std=c11 -Wall -Wextra -arch x86_64 -Iinclude/
     LDFLAGS  := -arch x86_64 -dynamiclib
     LIB_EXT  := dylib
 else
     CC       := gcc
     ASMFLAGS := -f elf64 -Iinclude/
+    CFLAGS   := -O3 -std=c11 -Wall -Wextra -Iinclude/
     LDFLAGS  := -shared -fPIC -Wl,-z,noexecstack
     LIB_EXT  := so
 endif
@@ -21,6 +23,7 @@ SRC_DB  := src/db_ops.asm
 
 OBJS    := build/op_i.o build/klein_5x5x5.o build/fractal_db.o build/fano_octonion.o build/db_ops.o
 LIB_OUT := build/libeuler.$(LIB_EXT)
+BENCH   := build/bench_native
 
 all: $(LIB_OUT)
 
@@ -45,6 +48,12 @@ build/db_ops.o: $(SRC_DB) include/cell_168.inc | build
 $(LIB_OUT): $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o $(LIB_OUT)
 
+$(BENCH): tests/bench_native.c include/euler_kernel.h $(OBJS)
+	$(CC) $(CFLAGS) tests/bench_native.c $(OBJS) -o $(BENCH)
+
+bench: $(BENCH)
+	./$(BENCH)
+
 test: $(LIB_OUT)
 	PYTHONPATH=tests python3 tests/test_op_i.py
 	PYTHONPATH=tests python3 tests/test_klein_168.py
@@ -55,4 +64,4 @@ test: $(LIB_OUT)
 clean:
 	rm -rf build
 
-.PHONY: all test clean
+.PHONY: all bench test clean

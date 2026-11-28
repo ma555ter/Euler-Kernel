@@ -21,3 +21,6 @@ jobs:
 
       - name: Run full verification suite
         run: make test
+
+      - name: Run native C performance benchmark
+        run: make bench
