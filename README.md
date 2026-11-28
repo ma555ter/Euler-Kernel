@@ -1,5 +1,6 @@
 # `!i` Fractal Octonion Kernel & Database
 
+[![x86-64 NASM Build & Test](https://github.com)](https://github.com)
 ![Architecture](https://shields.io)
 ![Assembler](https://shields.io)
 ![Topology](https://shields.io)
