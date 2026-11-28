@@ -175,5 +175,5 @@ class EulerDB:
         obj.arena.capacity = obj.pool_size
         obj._pool = ctypes.create_string_buffer(obj.pool_size)
         ctypes.memmove(obj._pool, data_bytes, len(data_bytes))
-        obj.lib.db_arena_rebase(ctypes.byref(obj.arena), obj._pool)
+        obj.lib.db_arena_rebase_avx2(ctypes.byref(obj.arena), obj._pool)
         return obj

@@ -4,24 +4,25 @@ UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
     CC       := clang
     ASMFLAGS := -f macho64 -Iinclude/
-    CFLAGS   := -O3 -std=c11 -Wall -Wextra -arch x86_64 -Iinclude/
+    CFLAGS   := -O3 -mavx2 -std=c11 -Wall -Wextra -arch x86_64 -Iinclude/
     LDFLAGS  := -arch x86_64 -dynamiclib
     LIB_EXT  := dylib
 else
     CC       := gcc
     ASMFLAGS := -f elf64 -Iinclude/
-    CFLAGS   := -O3 -std=c11 -Wall -Wextra -Iinclude/
+    CFLAGS   := -O3 -mavx2 -std=c11 -Wall -Wextra -Iinclude/
     LDFLAGS  := -shared -fPIC -Wl,-z,noexecstack
     LIB_EXT  := so
 endif
 
-SRC_I   := src/!i.asm
-SRC_KL  := src/klein_5x5x5.asm
-SRC_FR  := src/fractal_db.asm
-SRC_FN  := src/fano_octonion.asm
-SRC_DB  := src/db_ops.asm
+SRC_I    := src/!i.asm
+SRC_KL   := src/klein_5x5x5.asm
+SRC_FR   := src/fractal_db.asm
+SRC_FN   := src/fano_octonion.asm
+SRC_DB   := src/db_ops.asm
+SRC_SIMD := src/simd_avx2.asm
 
-OBJS    := build/op_i.o build/klein_5x5x5.o build/fractal_db.o build/fano_octonion.o build/db_ops.o
+OBJS    := build/op_i.o build/klein_5x5x5.o build/fractal_db.o build/fano_octonion.o build/db_ops.o build/simd_avx2.o
 LIB_OUT := build/libeuler.$(LIB_EXT)
 BENCH   := build/bench_native
 
@@ -45,6 +46,9 @@ build/fano_octonion.o: $(SRC_FN) include/cell_168.inc | build
 build/db_ops.o: $(SRC_DB) include/cell_168.inc | build
 	$(ASM) $(ASMFLAGS) "$(SRC_DB)" -o $@
 
+build/simd_avx2.o: $(SRC_SIMD) include/cell_168.inc | build
+	$(ASM) $(ASMFLAGS) "$(SRC_SIMD)" -o $@
+
 $(LIB_OUT): $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o $(LIB_OUT)
 
@@ -63,6 +67,7 @@ test: $(LIB_OUT)
 	PYTHONPATH=tests python3 tests/test_persistence.py
 	PYTHONPATH=.:tests python3 tests/test_pkg_and_net.py
 	PYTHONPATH=. python3 tests/test_cli.py
+	PYTHONPATH=.:tests python3 tests/test_simd_avx2.py
 
 clean:
 	rm -rf build
