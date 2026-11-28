@@ -4,7 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "euler-kernel"
-version = "1.2.0"
-description = "Fractal Klein-Fano x86-64 Assembly Database Engine & Binary TCP Server"
+version = "2.2.0"
+description = "Fractal Klein-Fano x86-64 Assembly Database Engine, Binary TCP Server & 3D Web Gateway"
 readme = "README.md"
 requires-python = ">=3.8"
+
+[project.scripts]
+euler-cli = "euler_kernel.cli:main"
+euler-web = "euler_kernel.web:main"
