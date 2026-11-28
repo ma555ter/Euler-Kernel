@@ -3,14 +3,31 @@ import struct
 import threading
 from .core import EulerDB
 
+# Базовый 17-байтный фрейм: [1B opcode][8B key][8B value]
 REQ_FMT = "<BQQ"
 REQ_SIZE = struct.calcsize(REQ_FMT)
 RESP_FMT = "<BQQ"
 RESP_SIZE = struct.calcsize(RESP_FMT)
 
+# Бинарный фрейм одного узла траектории (35 байт):
+# level(I), status_code(B), idx(B), x(B), y(B), z(B),
+# phase(B), mod_4(B), dir(B), entropy(B), c24(B), c21(B),
+# e0(i), e7(i), payload(Q)
+HOP_FMT = "<I11BiiQ"
+HOP_SIZE = struct.calcsize(HOP_FMT)
+
 OP_PUT = 0x01
 OP_GET = 0x02
 OP_STATS = 0x03
+OP_TRACE = 0x04
+
+STATUS_TO_CODE = {
+    "MATCH": 1,
+    "EMPTY": 2,
+    "BOUNCE_COLLISION": 3,
+    "COLLISION_LEAF": 4,
+}
+CODE_TO_STATUS = {v: k for k, v in STATUS_TO_CODE.items()}
 
 def _recv_exact(sock: socket.socket, n: int) -> bytes:
     buf = bytearray()
@@ -22,6 +39,8 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
     return bytes(buf)
 
 class EulerServer:
+    """Многопоточный бинарный TCP-сервер поверх EulerDB с поддержкой удалённого TRACE."""
+
     def __init__(self, db: EulerDB, host: str = "127.0.0.1", port: int = 7168):
         self.db = db
         self.host = host
@@ -68,6 +87,7 @@ class EulerServer:
                     with self._lock:
                         depth = self.db.put(key, val)
                     resp = struct.pack(RESP_FMT, 1, depth, 0)
+                    conn.sendall(resp)
                 elif op == OP_GET:
                     with self._lock:
                         res = self.db.get(key)
@@ -75,15 +95,35 @@ class EulerServer:
                         resp = struct.pack(RESP_FMT, 1, key, res)
                     else:
                         resp = struct.pack(RESP_FMT, 0, key, 0)
+                    conn.sendall(resp)
                 elif op == OP_STATS:
                     with self._lock:
                         st = self.db.stats
                     resp = struct.pack(RESP_FMT, 1, st["clusters"], st["bytes_used"])
+                    conn.sendall(resp)
+                elif op == OP_TRACE:
+                    with self._lock:
+                        hops = self.db.trace(key)
+                    payload = bytearray(struct.pack(RESP_FMT, 1, len(hops), 0))
+                    for h in hops:
+                        x, y, z = h["coords"]
+                        st_code = STATUS_TO_CODE.get(h["status"], 0)
+                        dir_b = 1 if h["direction"] == "archive" else 0
+                        ent_b = 1 if h["entropy"] == "bwd" else 0
+                        payload.extend(struct.pack(
+                            HOP_FMT,
+                            h["level"], st_code, h["idx"], x, y, z,
+                            h["phase"], h["mod_4"], dir_b, ent_b,
+                            h["cycle_24"], h["cycle_21"],
+                            h["e0"], h["e7"], h["payload"]
+                        ))
+                    conn.sendall(bytes(payload))
                 else:
-                    resp = struct.pack(RESP_FMT, 0xFF, 0, 0)
-                conn.sendall(resp)
+                    conn.sendall(struct.pack(RESP_FMT, 0xFF, 0, 0))
 
 class EulerClient:
+    """Бинарный TCP-клиент для удалённой работы с Euler-Kernel."""
+
     def __init__(self, host: str = "127.0.0.1", port: int = 7168):
         self.sock = socket.create_connection((host, port), timeout=5.0)
 
@@ -101,6 +141,34 @@ class EulerClient:
         self.sock.sendall(struct.pack(REQ_FMT, OP_STATS, 0, 0))
         status, clusters, bytes_used = struct.unpack(RESP_FMT, _recv_exact(self.sock, RESP_SIZE))
         return {"clusters": clusters, "bytes_used": bytes_used} if status == 1 else {}
+
+    def trace(self, key: int) -> list:
+        self.sock.sendall(struct.pack(REQ_FMT, OP_TRACE, key, 0))
+        status, hop_count, _ = struct.unpack(RESP_FMT, _recv_exact(self.sock, RESP_SIZE))
+        if status != 1:
+            return []
+        hops = []
+        for _ in range(hop_count):
+            raw_hop = _recv_exact(self.sock, HOP_SIZE)
+            (level, st_code, idx, x, y, z, phase, mod_4, dir_b, ent_b,
+             c24, c21, e0, e7, payload) = struct.unpack(HOP_FMT, raw_hop)
+            hops.append({
+                "level": level,
+                "idx": idx,
+                "coords": (x, y, z),
+                "is_horizon": (x, y, z) == (2, 2, 2),
+                "phase": phase,
+                "mod_4": mod_4,
+                "direction": "archive" if dir_b else "unpack",
+                "entropy": "bwd" if ent_b else "fwd",
+                "cycle_24": c24,
+                "cycle_21": c21,
+                "e0": e0,
+                "e7": e7,
+                "payload": payload,
+                "status": CODE_TO_STATUS.get(st_code, "UNKNOWN"),
+            })
+        return hops
 
     def close(self):
         self.sock.close()
