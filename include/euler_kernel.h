@@ -8,17 +8,36 @@ extern "C" {
 #endif
 
 typedef struct {
-    uint32_t phase;
-    uint32_t mod_4;
-    uint32_t direction;
-    uint32_t entropy_arrow;
-    uint32_t next_unpack;
-    uint32_t next_archive;
-    uint32_t turns_to_close;
-    uint32_t closed;
-} cell_i_t;
+    // Слот 0: Управляющее слово !i (8 байт)
+    uint8_t  phase;
+    uint8_t  mod_4;
+    uint8_t  direction;
+    uint8_t  entropy_arrow;
+    uint8_t  cycle_24;
+    uint8_t  cycle_21;
+    uint8_t  turns_to_close;
+    uint8_t  closed;
 
-uint32_t op_i(cell_i_t *cell);
+    // Слоты 1..7: 7 линий плоскости Фано (56 байт)
+    uint64_t fano_lines[7];
+
+    // Слоты 8..11: Октонионный базис O (32 байта)
+    int32_t  e0, e1, e2, e3, e4, e5, e6, e7;
+
+    // Слоты 12..19: Бутылка Клейна и фрактал (64 байта)
+    uint64_t parent_ptr;
+    uint64_t sub_cluster_ptr;
+    uint64_t neighbors[6];
+
+    // Слот 20: Полезная нагрузка БД (8 байт)
+    uint64_t payload;
+} cell_168_t;
+
+_Static_assert(sizeof(cell_168_t) == 168, "cell_168_t must be exactly 168 bytes");
+
+uint32_t    op_i(void *cell);
+void        klein_init_cluster(cell_168_t *cluster);
+cell_168_t* klein_step_168(cell_168_t *cell);
 
 #ifdef __cplusplus
 }
