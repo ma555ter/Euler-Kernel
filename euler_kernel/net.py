@@ -3,16 +3,11 @@ import struct
 import threading
 from .core import EulerDB
 
-# Базовый 17-байтный фрейм: [1B opcode][8B key][8B value]
 REQ_FMT = "<BQQ"
 REQ_SIZE = struct.calcsize(REQ_FMT)
 RESP_FMT = "<BQQ"
 RESP_SIZE = struct.calcsize(RESP_FMT)
 
-# Бинарный фрейм одного узла траектории (35 байт):
-# level(I), status_code(B), idx(B), x(B), y(B), z(B),
-# phase(B), mod_4(B), dir(B), entropy(B), c24(B), c21(B),
-# e0(i), e7(i), payload(Q)
 HOP_FMT = "<I11BiiQ"
 HOP_SIZE = struct.calcsize(HOP_FMT)
 
@@ -20,6 +15,7 @@ OP_PUT = 0x01
 OP_GET = 0x02
 OP_STATS = 0x03
 OP_TRACE = 0x04
+OP_REPL_PUT = 0x05
 
 STATUS_TO_CODE = {
     "MATCH": 1,
@@ -39,16 +35,24 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
     return bytes(buf)
 
 class EulerServer:
-    """Многопоточный бинарный TCP-сервер поверх EulerDB с поддержкой удалённого TRACE."""
+    """Многопоточный бинарный TCP-сервер с идемпотентной кольцевой/графовой репликацией."""
 
-    def __init__(self, db: EulerDB, host: str = "127.0.0.1", port: int = 7168):
+    def __init__(self, db: EulerDB, host: str = "127.0.0.1", port: int = 7168, peers: list = None):
         self.db = db
         self.host = host
         self.port = port
+        self.peers = list(peers) if peers else []
         self._lock = threading.Lock()
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._running = False
+        self.replicated_out = 0
+        self.replicated_in = 0
+
+    def add_peer(self, host: str, port: int):
+        peer = (host, port)
+        if peer not in self.peers:
+            self.peers.append(peer)
 
     def start(self, background: bool = True):
         self._sock.bind((self.host, self.port))
@@ -68,6 +72,22 @@ class EulerServer:
         except OSError:
             pass
 
+    def _replicate_to_peers(self, key: int, val: int):
+        if not self.peers:
+            return
+        pkt = struct.pack(REQ_FMT, OP_REPL_PUT, key, val)
+        for p_host, p_port in self.peers:
+            try:
+                with socket.create_connection((p_host, p_port), timeout=1.0) as s:
+                    s.sendall(pkt)
+                    resp = _recv_exact(s, RESP_SIZE)
+                    if resp:
+                        st, _, _ = struct.unpack(RESP_FMT, resp)
+                        if st == 1:
+                            self.replicated_out += 1
+            except OSError:
+                pass
+
     def _accept_loop(self):
         while self._running:
             try:
@@ -83,11 +103,31 @@ class EulerServer:
                 if not data:
                     break
                 op, key, val = struct.unpack(REQ_FMT, data)
+
                 if op == OP_PUT:
                     with self._lock:
                         depth = self.db.put(key, val)
-                    resp = struct.pack(RESP_FMT, 1, depth, 0)
+                    if depth > 0:
+                        self._replicate_to_peers(key, val)
+                    resp = struct.pack(RESP_FMT, 1 if depth > 0 else 0, depth, 0)
                     conn.sendall(resp)
+
+                elif op == OP_REPL_PUT:
+                    is_new = False
+                    depth = 1
+                    with self._lock:
+                        existing = self.db.get(key)
+                        if existing != val:
+                            depth = self.db.put(key, val)
+                            if depth > 0:
+                                self.replicated_in += 1
+                                is_new = True
+                    # Пересылаем волну дальше по кольцу только если узел получил новое состояние
+                    if is_new:
+                        self._replicate_to_peers(key, val)
+                    resp = struct.pack(RESP_FMT, 1 if depth > 0 else 0, depth, 0)
+                    conn.sendall(resp)
+
                 elif op == OP_GET:
                     with self._lock:
                         res = self.db.get(key)
@@ -96,11 +136,13 @@ class EulerServer:
                     else:
                         resp = struct.pack(RESP_FMT, 0, key, 0)
                     conn.sendall(resp)
+
                 elif op == OP_STATS:
                     with self._lock:
                         st = self.db.stats
                     resp = struct.pack(RESP_FMT, 1, st["clusters"], st["bytes_used"])
                     conn.sendall(resp)
+
                 elif op == OP_TRACE:
                     with self._lock:
                         hops = self.db.trace(key)

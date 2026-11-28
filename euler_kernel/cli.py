@@ -6,8 +6,8 @@ from .net import EulerServer, EulerClient
 
 BANNER = """
 ╔══════════════════════════════════════════════════════════════╗
-║   Euler-Kernel CLI v1.5.0 — Klein-Fano Fractal DB Console    ║
-║   Commands: PUT | GET | TRACE | STATS | SAVE | LOAD | EXIT   ║
+║   Euler-Kernel CLI v2.1.0 — Klein-Fano Fractal DB Console    ║
+║   Commands: PUT | GET | TRACE | STATS | PEERS | SAVE | EXIT  ║
 ╚══════════════════════════════════════════════════════════════╝
 """
 
@@ -33,10 +33,10 @@ def format_trace(key: int, hops: list):
         if h["status"] == "MATCH":
             print(f"      └── PAYLOAD: {h['payload']} (0x{h['payload']:016X})")
 
-def run_repl(client: EulerClient, local_db: EulerDB = None):
+def run_repl(client: EulerClient, local_db: EulerDB = None, local_srv: EulerServer = None):
     print(BANNER.strip())
     mode_str = "standalone embedded server" if local_db is not None else "remote TCP binary client"
-    print(f"[mode: {mode_str} | remote TRACE enabled]")
+    print(f"[mode: {mode_str} | remote TRACE & replication enabled]")
     print()
 
     i0, i1, i2 = 0, 1, 2
@@ -63,17 +63,18 @@ def run_repl(client: EulerClient, local_db: EulerDB = None):
             if cmd in ("EXIT", "QUIT"):
                 break
             elif cmd == "HELP":
-                print("  PUT <key> <value>   Store 64-bit key/value (dec or 0xHEX)")
-                print("  GET <key>           Retrieve 8-byte payload by key")
-                print("  TRACE <key>         Visualize Klein-Fano fractal trajectory (local or remote)")
+                print("  PUT [key] [value]   Store 64-bit key/value & replicate to peers")
+                print("  GET [key]           Retrieve 8-byte payload by key")
+                print("  TRACE [key]         Visualize Klein-Fano fractal trajectory")
                 print("  STATS               Show active 5x5x5 Klein clusters & memory")
-                if local_db is not None:
-                    print("  SAVE <path>         Zero-copy dump arena to binary file")
-                    print("  LOAD <path>         Load dump & rebase pointers via ASM")
+                if local_srv is not None:
+                    print("  PEERS               Show replication peers & packet counters")
+                    print("  SAVE [path]         Zero-copy dump arena to binary file")
+                    print("  LOAD [path]         Load dump & rebase pointers via ASM")
                 print("  EXIT                Quit CLI")
             elif cmd == "PUT":
                 if len(parts) != 3:
-                    print("Usage: PUT <key> <value>")
+                    print("Usage: PUT [key] [value]")
                     continue
                 key = parse_u64(parts[i1])
                 val = parse_u64(parts[i2])
@@ -84,7 +85,7 @@ def run_repl(client: EulerClient, local_db: EulerDB = None):
                     print("ERR: Arena capacity exceeded (OOM)")
             elif cmd == "GET":
                 if len(parts) != 2:
-                    print("Usage: GET <key>")
+                    print("Usage: GET [key]")
                     continue
                 key = parse_u64(parts[i1])
                 res = client.get(key)
@@ -94,7 +95,7 @@ def run_repl(client: EulerClient, local_db: EulerDB = None):
                     print("(nil)")
             elif cmd == "TRACE":
                 if len(parts) != 2:
-                    print("Usage: TRACE <key>")
+                    print("Usage: TRACE [key]")
                     continue
                 key = parse_u64(parts[i1])
                 hops = client.trace(key)
@@ -108,12 +109,19 @@ def run_repl(client: EulerClient, local_db: EulerDB = None):
                 print(f"  Active 5x5x5 Klein clusters : {clusters}")
                 print(f"  Physical arena memory used  : {used:,} bytes ({used / (1024*1024):.2f} MB)")
                 print(f"  Virtual fractal capacity    : {v_cap} cells")
+            elif cmd == "PEERS":
+                if local_srv is None:
+                    print("ERR: PEERS is only available in --standalone mode")
+                    continue
+                print(f"  Local listen port : {local_srv.port}")
+                print(f"  Configured peers  : {local_srv.peers}")
+                print(f"  Replicated OUT/IN : {local_srv.replicated_out} / {local_srv.replicated_in}")
             elif cmd == "SAVE":
                 if local_db is None:
                     print("ERR: SAVE is only available in --standalone mode")
                     continue
                 if len(parts) != 2:
-                    print("Usage: SAVE <filepath>")
+                    print("Usage: SAVE [filepath]")
                     continue
                 local_db.save(parts[i1])
                 print(f"Saved {local_db.arena.offset:,} bytes to '{parts[i1]}'")
@@ -122,7 +130,7 @@ def run_repl(client: EulerClient, local_db: EulerDB = None):
                     print("ERR: LOAD is only available in --standalone mode")
                     continue
                 if len(parts) != 2:
-                    print("Usage: LOAD <filepath>")
+                    print("Usage: LOAD [filepath]")
                     continue
                 loaded = EulerDB.load(parts[i1], max_clusters=local_db.pool_size // 21000)
                 local_db._pool = loaded._pool
@@ -135,18 +143,24 @@ def run_repl(client: EulerClient, local_db: EulerDB = None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="euler-cli", description="Euler-Kernel Interactive Console")
-    parser.add_argument("--host", default="127.0.0.1", help="EulerServer host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=7168, help="EulerServer port (default: 7168)")
+    parser.add_argument("--host", default="127.0.0.1", help="EulerServer host")
+    parser.add_argument("--port", type=int, default=7168, help="EulerServer port")
     parser.add_argument("--standalone", action="store_true", help="Start embedded EulerDB + server")
-    parser.add_argument("--clusters", type=int, default=2000, help="Max 5x5x5 clusters in standalone mode")
+    parser.add_argument("--listen", type=int, default=0, help="Listen port in standalone mode")
+    parser.add_argument("--peer", action="append", default=[], help="Replication peer host:port")
+    parser.add_argument("--clusters", type=int, default=2000, help="Max 5x5x5 clusters")
     args = parser.parse_args(argv)
 
     server = None
     db = None
 
     if args.standalone:
+        peers = []
+        for p in args.peer:
+            h, prt = p.split(":")
+            peers.append((h, int(prt)))
         db = EulerDB(max_clusters=args.clusters)
-        server = EulerServer(db, host="127.0.0.1", port=0)
+        server = EulerServer(db, host="127.0.0.1", port=args.listen, peers=peers)
         server.start(background=True)
         host, port = "127.0.0.1", server.port
     else:
@@ -154,9 +168,9 @@ def main(argv=None):
 
     try:
         with EulerClient(host, port) as client:
-            run_repl(client, local_db=db)
+            run_repl(client, local_db=db, local_srv=server)
     except ConnectionRefusedError:
-        print(f"Connection refused at {host}:{port}. Start EulerServer or use --standalone.", file=sys.stderr)
+        print(f"Connection refused at {host}:{port}.", file=sys.stderr)
         sys.exit(1)
     finally:
         if server is not None:

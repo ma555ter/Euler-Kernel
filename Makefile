@@ -68,6 +68,7 @@ test: $(LIB_OUT)
 	PYTHONPATH=.:tests python3 tests/test_pkg_and_net.py
 	PYTHONPATH=. python3 tests/test_cli.py
 	PYTHONPATH=.:tests python3 tests/test_simd_avx2.py
+	PYTHONPATH=. python3 tests/test_replication.py
 
 clean:
 	rm -rf build
