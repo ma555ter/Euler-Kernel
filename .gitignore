@@ -1,6 +1,36 @@
-build/
-__pycache__/
+# Assembly & Compiled Binaries (NASM / ld / Clang)
 *.o
+*.obj
+*.bin
+*.out
+*.exe
 *.dylib
 *.so
+*.a
+*.lib
+*.lst
+*.map
+build/
+dist/
+
+# Python (ctypes tests & virtual environments)
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+*.dSYM/
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
