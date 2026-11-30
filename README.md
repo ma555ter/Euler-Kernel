@@ -74,16 +74,17 @@ This project is licensed under the **Apache License 2.0** — see the [LICENSE](
 
 [![Formal Verification (Lean 4)](https://github.com)](https://github.com)
 
-The mathematical invariants and branchless x86-64 arithmetic of **Euler-Kernel** are formally verified in **Lean 4 (`v4.36.0`)** under [`formal/lean4/`](formal/lean4/) with zero `sorry` axioms:
+The mathematical invariants and x86-64 / AVX2 assembly implementation of **Euler-Kernel** are formally verified in **Lean 4 (`v4.36.0`)** under [`formal/lean4/`](formal/lean4/) with zero `sorry` axioms (`Audit.lean`), backed by a cross-platform differential FFI test suite covering **all 6 assembly modules** in `src/`:
 
-* **$\mathbb{Z}_4$ Phase Automaton & x86-64 Bit-Vector Equivalence ([`Cell.lean`](formal/lean4/EulerKernelLean4/Cell.lean))**: proves via `bv_decide` that the branchless `neg / xor / sub` sequence matches conditional two's complement negation across all 32-bit inputs and closes `cell_i` in exactly 3 steps.
-* **168-Cycle Oscillator Synchronization ([`Cell168.lean`](formal/lean4/EulerKernelLean4/Cell168.lean))**: proves $\mathrm{LCM}(24, 21) = 168$ and zero phase collisions across $t \in [0, 168)$.
-* **8D Octonions & Fano Plane Algebra ([`OctoVec.lean`](formal/lean4/EulerKernelLean4/OctoVec.lean))**: proves all 7 oriented Fano lines, anticommutativity, non-associativity, alternativity, and conjugation antimultiplicativity.
-* **Klein Bottle $5 \times 5 \times 5$ Topology ([`FractalKlein.lean`](formal/lean4/EulerKernelLean4/FractalKlein.lean))**: proves orientation flip across the Möbius seam, double-wrap identity ($10$ steps $= \mathrm{id}$), and strict memory bounds ($< 125$).
-* **Unified Kernel & x86-64 NASM Differential FFI Test ([`Kernel.lean`](formal/lean4/EulerKernelLean4/Kernel.lean), [`VerifyNative.lean`](formal/lean4/EulerKernelLean4/VerifyNative.lean))**: verifies unified `KernelState` invariants and checks compiled x86-64 NASM machine code (`_step_cell`) bit-for-bit against the Lean 4 specification over 10,000 test vectors.
+* **$\mathbb{Z}_4$ Phase Automaton & Branchless x86-64 Equivalence ([`Cell.lean`](formal/lean4/EulerKernelLean4/Cell.lean))**: proves via `bv_decide` that the branchless `neg / xor / sub` sequence matches conditional two's complement negation across all 32-bit inputs (`src/!i.asm`, verified over 10,000 FFI vectors).
+* **168-Cycle Oscillator Synchronization ([`Cell168.lean`](formal/lean4/EulerKernelLean4/Cell168.lean))**: proves $\mathrm{LCM}(24, 21) = 168$ and zero phase collisions across $t \in [0, 168)$ (`src/klein_5x5x5.asm`, verified over 336 ticks).
+* **8D Octonions & Fano Plane Algebra ([`OctoVec.lean`](formal/lean4/EulerKernelLean4/OctoVec.lean))**: proves all 7 oriented Fano lines ($L_1 \dots L_7$ with horizon stabilizer $e_7$), anticommutativity, non-associativity, alternativity, and conjugation antimultiplicativity (`src/fano_octonion.asm`, verified over all 64 basis pairs + 10,000 random octonions).
+* **Klein Bottle $5 	imes 5 	imes 5$ Topology ([`FractalKlein.lean`](formal/lean4/EulerKernelLean4/FractalKlein.lean))**: proves orientation flip across the Möbius seam, double-wrap identity ($10$ steps $= \mathrm{id}$), and strict memory bounds ($< 125$) (`src/klein_5x5x5.asm`, verified across all 125 nodes and 750 neighbor edges).
+* **256-Bit AVX2 SIMD & Fractal Database ([`VerifyNative.lean`](formal/lean4/EulerKernelLean4/VerifyNative.lean))**: differentially verifies `src/simd_avx2.asm` (`fano_cluster_energy_avx2`, `klein_step_cluster_avx2`) and `src/fractal_db.asm` / `src/db_ops.asm` (1,000 keys with base-125 unpack collisions, `db_arena_rebase` pointer relocation, and 7-bit Fano XOR folding).
 
 ```bash
 cd formal/lean4
-lake build
-lake build EulerKernelLean4.Audit
+lake build                        # Prove all theorems (zero sorry)
+lake build EulerKernelLean4.Audit # Verify axiom footprint
+make test                         # Assemble x86-64/AVX2 NASM & run differential FFI suite
 ```
