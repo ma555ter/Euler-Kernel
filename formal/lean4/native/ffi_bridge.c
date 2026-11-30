@@ -1,5 +1,6 @@
 #include <lean/lean.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
@@ -22,21 +23,22 @@ typedef struct __attribute__((packed)) {
     uint8_t  cycle_21;
     uint8_t  turns_to_close;
     uint8_t  closed;
-    int64_t  fano_lines[7];                 // +8..+63 (56 bytes)
-    int32_t  e0, e1, e2, e3, e4, e5, e6, e7; // +64..+95 (32 bytes)
-    uint64_t parent_ptr;                    // +96
-    uint64_t sub_cluster_ptr;               // +104
-    uint64_t neighbors[6];                  // +112..+159 (48 bytes)
-    uint64_t payload;                       // +160..+167 (8 bytes)
+    int64_t  fano_0, fano_1, fano_2, fano_3, fano_4, fano_5, fano_6;
+    int32_t  e0, e1, e2, e3, e4, e5, e6, e7;
+    uint64_t parent_ptr;
+    uint64_t sub_cluster_ptr;
+    uint64_t neigh_px, neigh_nx, neigh_py, neigh_ny, neigh_pz, neigh_nz;
+    uint64_t payload;
 } Cell168_C;
 
 _Static_assert(sizeof(Cell168_C) == 168, "Cell168_C must be exactly 168 bytes");
 _Static_assert(offsetof(Cell168_C, e0) == 64, "e0 offset must match cell_168_t.e0");
+_Static_assert(offsetof(Cell168_C, neigh_px) == 112, "neighbors offset must match cell_168_t.neighbors");
 
 extern uint32_t step_cell(Cell32 *c);
 extern void fano_mul_octonion(Cell168_C *dst, const Cell168_C *a, const Cell168_C *b);
-
-void klein_step_168(void) {}
+extern void klein_init_cluster(Cell168_C *cluster);
+extern void klein_step_168(Cell168_C *cell);
 
 LEAN_EXPORT lean_obj_res lean_step_cell_native(b_lean_obj_arg cell_obj) {
     Cell32 c;
@@ -118,4 +120,69 @@ LEAN_EXPORT lean_obj_res lean_octo_mul_native(b_lean_obj_arg a_obj, b_lean_obj_a
 
 LEAN_EXPORT lean_obj_res l_EulerKernel_octo__mul__native(b_lean_obj_arg a_obj, b_lean_obj_arg b_obj) {
     return lean_octo_mul_native(a_obj, b_obj);
+}
+
+LEAN_EXPORT lean_obj_res lean_verify_klein_5x5x5_native(b_lean_obj_arg unit) {
+    (void)unit;
+    Cell168_C *cluster = (Cell168_C *)calloc(125, sizeof(Cell168_C));
+    if (!cluster) return lean_box_uint32(99);
+
+    klein_init_cluster(cluster);
+
+    uintptr_t base = (uintptr_t)cluster;
+    uintptr_t end  = base + 125 * sizeof(Cell168_C);
+
+    for (int z = 0; z < 5; z++) {
+        for (int y = 0; y < 5; y++) {
+            for (int x = 0; x < 5; x++) {
+                int idx = (z * 5 + y) * 5 + x;
+                Cell168_C *cur = cluster + idx;
+
+                int expected_e7 = (x == 2 && y == 2 && z == 2) ? 1 : 0;
+                if (cur->e7 != expected_e7) { free(cluster); return lean_box_uint32(2); }
+
+                uint64_t *neigh_arr = &cur->neigh_px;
+                for (int dir = 0; dir < 6; dir++) {
+                    uintptr_t p = (uintptr_t)(*(neigh_arr + dir));
+                    if (p < base || p >= end || ((p - base) % sizeof(Cell168_C)) != 0) {
+                        free(cluster);
+                        return lean_box_uint32(1);
+                    }
+                }
+
+                Cell168_C *walk = cur;
+                for (int s = 0; s < 5; s++) {
+                    walk = (Cell168_C *)(uintptr_t)walk->neigh_px;
+                }
+                int expected_wrap_idx = (z * 5 + (4 - y)) * 5 + x;
+                if (walk != (cluster + expected_wrap_idx)) { free(cluster); return lean_box_uint32(3); }
+
+                for (int s = 0; s < 5; s++) {
+                    walk = (Cell168_C *)(uintptr_t)walk->neigh_px;
+                }
+                if (walk != cur) { free(cluster); return lean_box_uint32(4); }
+            }
+        }
+    }
+
+    Cell168_C *c0 = cluster;
+    for (int t = 1; t <= 336; t++) {
+        klein_step_168(c0);
+        if (c0->cycle_24 != (uint8_t)(t % 24) || c0->cycle_21 != (uint8_t)(t % 21)) {
+            free(cluster);
+            return lean_box_uint32(5);
+        }
+        uint8_t expected_closed = (t % 168 == 0) ? 1 : 0;
+        if (c0->closed != expected_closed) {
+            free(cluster);
+            return lean_box_uint32(6);
+        }
+    }
+
+    free(cluster);
+    return lean_box_uint32(0);
+}
+
+LEAN_EXPORT lean_obj_res l_EulerKernel_verify__klein__5x5x5__native(b_lean_obj_arg unit) {
+    return lean_verify_klein_5x5x5_native(unit);
 }

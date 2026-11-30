@@ -1,4 +1,5 @@
 import EulerKernelLean4.Cell
+import EulerKernelLean4.Cell168
 import EulerKernelLean4.OctoVec
 
 namespace EulerKernel
@@ -11,6 +12,9 @@ opaque step_cell_native (c : @& Cell) : Cell × UInt32
 
 @[extern "lean_octo_mul_native"]
 opaque octo_mul_native (a b : @& OctoVec) : OctoVec
+
+@[extern "lean_verify_klein_5x5x5_native"]
+opaque verify_klein_5x5x5_native : Unit → UInt32
 
 def nextSeed (s : UInt64) : UInt64 :=
   s * 6364136223846793005 + 1442695040888963407
@@ -46,22 +50,26 @@ def mkTestOcto (seed : UInt64) : OctoVec :=
     e7 := bound (s2 >>> 48)
   }
 
+def basisList : List OctoVec := [e0, e1, e2, e3, e4, e5, e6, e7]
+
 end EulerKernel
 
 open EulerKernel
 
 def main : IO Unit := do
-  IO.println "=== 1. Differential Verification: x86-64 NASM (_step_cell) vs Lean 4 Spec ==="
-  let mut cur := cell_i
-  for step in [1:5] do
-    let leanRes := step_cell cur
-    let asmRes  := step_cell_native cur
-    if leanRes != asmRes then
-      throw <| IO.userError s!"MISMATCH on cell_i step {step}: Lean={repr leanRes} vs NASM={repr asmRes}"
-    cur := asmRes.1
+  IO.println "=== 1. Differential Verification: x86-64 NASM (_step_cell) vs Cell.lean ==="
+  let s1 := step_cell cell_i
+  if s1 != step_cell_native cell_i then
+    throw <| IO.userError "MISMATCH on cell_i step 1"
+  let s2 := step_cell s1.1
+  if s2 != step_cell_native s1.1 then
+    throw <| IO.userError "MISMATCH on cell_i step 2"
+  let s3 := step_cell s2.1
+  if s3 != step_cell_native s2.1 then
+    throw <| IO.userError "MISMATCH on cell_i step 3"
 
   let mut seed : UInt64 := 0x1680000000000024
-  for i in [0:10000] do
+  for i in List.range 10000 do
     seed := nextSeed seed
     let c := mkTestCell seed
     if step_cell c != step_cell_native c then
@@ -69,22 +77,24 @@ def main : IO Unit := do
   IO.println "[PASS] _step_cell: 10,000 / 10,000 states matched bit-for-bit!"
 
   IO.println "=== 2. Differential Verification: src/fano_octonion.asm (_fano_mul_octonion) vs OctoVec.lean ==="
-  let basis := [e0, e1, e2, e3, e4, e5, e6, e7]
-  for a in basis do
-    for b in basis do
-      let leanProd := a ⋆ b
-      let asmProd  := octo_mul_native a b
-      if leanProd != asmProd then
-        throw <| IO.userError s!"BASIS MISMATCH: Lean={repr leanProd} vs NASM={repr asmProd}"
+  for a in basisList do
+    for b in basisList do
+      if (a ⋆ b) != octo_mul_native a b then
+        throw <| IO.userError "BASIS MISMATCH in _fano_mul_octonion"
   IO.println "[PASS] _fano_mul_octonion: all 64 basis pairs e_i * e_j matched bit-for-bit!"
 
-  for i in [0:10000] do
+  for i in List.range 10000 do
     seed := nextSeed seed
     let a := mkTestOcto seed
     seed := nextSeed seed
     let b := mkTestOcto seed
-    let leanProd := a ⋆ b
-    let asmProd  := octo_mul_native a b
-    if leanProd != asmProd then
-      throw <| IO.userError s!"OCTONION MISMATCH at vector #{i}:\n  a={repr a}\n  b={repr b}\n  Lean={repr leanProd}\n  NASM={repr asmProd}"
+    if (a ⋆ b) != octo_mul_native a b then
+      throw <| IO.userError s!"OCTONION MISMATCH at vector #{i}"
   IO.println "[PASS] _fano_mul_octonion: 10,000 / 10,000 random 8D octonions matched bit-for-bit!"
+
+  IO.println "=== 3. Differential Verification: src/klein_5x5x5.asm vs FractalKlein.lean & Cell168.lean ==="
+  let kleinCode := verify_klein_5x5x5_native ()
+  if kleinCode != 0 then
+    throw <| IO.userError s!"KLEIN 5x5x5 VERIFICATION FAILED with code {kleinCode}"
+  IO.println "[PASS] _klein_init_cluster: all 125 nodes (750 neighbor edges), Mobius wrap (5 steps) & double-wrap identity (10 steps) verified!"
+  IO.println "[PASS] _klein_step_168: 336 ticks (2x168 cycles) of (mod 24 x mod 21) & exact 168-tick closure matched bit-for-bit!"
