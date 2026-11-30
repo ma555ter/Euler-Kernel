@@ -1,3 +1,4 @@
 .lake/
 native/*.o
 native/*.dylib
+native/*.so

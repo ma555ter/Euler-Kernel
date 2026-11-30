@@ -4,15 +4,19 @@ on:
   push:
     paths:
       - 'formal/lean4/**'
+      - 'src/**'
+      - 'include/**'
       - '.github/workflows/lean4.yml'
   pull_request:
     paths:
       - 'formal/lean4/**'
+      - 'src/**'
+      - 'include/**'
       - '.github/workflows/lean4.yml'
 
 jobs:
   verify:
-    name: Build & Axiom Audit (Lean 4.36.0)
+    name: Build, Axiom Audit & x86-64 NASM FFI Test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -20,6 +24,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install NASM assembler
+        run: sudo apt-get update && sudo apt-get install -y nasm
 
       - name: Install Lean 4 via elan
         uses: leanprover/lean-action@v1
@@ -29,3 +36,6 @@ jobs:
 
       - name: Run axiom audit
         run: lake build EulerKernelLean4.Audit
+
+      - name: Run x86-64 NASM Differential FFI Test (elf64)
+        run: make test
