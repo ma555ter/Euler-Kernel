@@ -1,0 +1,6 @@
+name = "euler-kernel-lean4"
+version = "0.1.0"
+defaultTargets = ["EulerKernelLean4"]
+
+[[lean_lib]]
+name = "EulerKernelLean4"
