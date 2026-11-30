@@ -1,0 +1,31 @@
+name: Formal Verification (Lean 4)
+
+on:
+  push:
+    paths:
+      - 'formal/lean4/**'
+      - '.github/workflows/lean4.yml'
+  pull_request:
+    paths:
+      - 'formal/lean4/**'
+      - '.github/workflows/lean4.yml'
+
+jobs:
+  verify:
+    name: Build & Axiom Audit (Lean 4.36.0)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: formal/lean4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Lean 4 via elan
+        uses: leanprover/lean-action@v1
+
+      - name: Verify all theorems (zero sorry)
+        run: lake build
+
+      - name: Run axiom audit
+        run: lake build EulerKernelLean4.Audit

@@ -67,3 +67,23 @@ python3 tests/test_db.py
 ## 📄 License
 
 This project is licensed under the **Apache License 2.0** — see the [LICENSE](LICENSE) file for details.
+
+---
+
+## Formal Verification (Lean 4)
+
+[![Formal Verification (Lean 4)](https://github.com)](https://github.com)
+
+The mathematical invariants and branchless x86-64 arithmetic of **Euler-Kernel** are formally verified in **Lean 4 (`v4.36.0`)** under [`formal/lean4/`](formal/lean4/) with zero `sorry` axioms:
+
+* **$\mathbb{Z}_4$ Phase Automaton & x86-64 Bit-Vector Equivalence ([`Cell.lean`](formal/lean4/EulerKernelLean4/Cell.lean))**: proves via `bv_decide` that the branchless `neg / xor / sub` sequence matches conditional two's complement negation across all 32-bit inputs and closes `cell_i` in exactly 3 steps.
+* **168-Cycle Oscillator Synchronization ([`Cell168.lean`](formal/lean4/EulerKernelLean4/Cell168.lean))**: proves $\mathrm{LCM}(24, 21) = 168$ and zero phase collisions across $t \in [0, 168)$.
+* **8D Octonions & Fano Plane Algebra ([`OctoVec.lean`](formal/lean4/EulerKernelLean4/OctoVec.lean))**: proves all 7 oriented Fano lines, anticommutativity, non-associativity, alternativity, and conjugation antimultiplicativity.
+* **Klein Bottle $5 \times 5 \times 5$ Topology ([`FractalKlein.lean`](formal/lean4/EulerKernelLean4/FractalKlein.lean))**: proves orientation flip across the Möbius seam, double-wrap identity ($10$ steps $= \mathrm{id}$), and strict memory bounds ($< 125$).
+* **Unified Kernel & x86-64 NASM Differential FFI Test ([`Kernel.lean`](formal/lean4/EulerKernelLean4/Kernel.lean), [`VerifyNative.lean`](formal/lean4/EulerKernelLean4/VerifyNative.lean))**: verifies unified `KernelState` invariants and checks compiled x86-64 NASM machine code (`_step_cell`) bit-for-bit against the Lean 4 specification over 10,000 test vectors.
+
+```bash
+cd formal/lean4
+lake build
+lake build EulerKernelLean4.Audit
+```
