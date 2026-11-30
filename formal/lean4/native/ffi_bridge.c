@@ -39,6 +39,8 @@ extern uint32_t step_cell(Cell32 *c);
 extern void fano_mul_octonion(Cell168_C *dst, const Cell168_C *a, const Cell168_C *b);
 extern void klein_init_cluster(Cell168_C *cluster);
 extern void klein_step_168(Cell168_C *cell);
+extern uint32_t klein_step_cluster_avx2(Cell168_C *cluster);
+extern uint32_t fano_cluster_energy_avx2(const Cell168_C *cluster);
 
 LEAN_EXPORT lean_obj_res lean_step_cell_native(b_lean_obj_arg cell_obj) {
     Cell32 c;
@@ -185,4 +187,65 @@ LEAN_EXPORT lean_obj_res lean_verify_klein_5x5x5_native(b_lean_obj_arg unit) {
 
 LEAN_EXPORT lean_obj_res l_EulerKernel_verify__klein__5x5x5__native(b_lean_obj_arg unit) {
     return lean_verify_klein_5x5x5_native(unit);
+}
+
+// Верификация AVX2-функций из src/simd_avx2.asm:
+// 1. Заполняет 125 ячеек кластера 8D-октонионами из списка Lean `List OctoVec`
+// 2. Вызывает `fano_cluster_energy_avx2` (256-битный ymm vpmulld/vpaddd/vphaddd)
+// 3. Прогоняет `klein_step_cluster_avx2` на 168 тактах и проверяет синхронное закрытие 125 ячеек
+// Возвращает пару (статус_ошибки : UInt32, суммарная_энергия_AVX2 : UInt32)
+LEAN_EXPORT lean_obj_res lean_verify_avx2_native(b_lean_obj_arg octo_list) {
+    if (!__builtin_cpu_supports("avx2")) {
+        lean_object *pair = lean_alloc_ctor(0, 2, 0);
+        lean_ctor_set(pair, 0, lean_box_uint32(100)); // AVX2 не поддерживается CPU
+        lean_ctor_set(pair, 1, lean_box_uint32(0));
+        return pair;
+    }
+
+    Cell168_C *cluster = (Cell168_C *)calloc(125, sizeof(Cell168_C));
+    if (!cluster) {
+        lean_object *pair = lean_alloc_ctor(0, 2, 0);
+        lean_ctor_set(pair, 0, lean_box_uint32(99));
+        lean_ctor_set(pair, 1, lean_box_uint32(0));
+        return pair;
+    }
+
+    klein_init_cluster(cluster);
+
+    b_lean_obj_arg cur = octo_list;
+    for (int i = 0; i < 125 && !lean_is_scalar(cur); i++) {
+        b_lean_obj_arg head = lean_ctor_get(cur, 0);
+        Cell168_C *cell = cluster + i;
+        cell->e0 = unbox_lean_int32(lean_ctor_get(head, 0));
+        cell->e1 = unbox_lean_int32(lean_ctor_get(head, 1));
+        cell->e2 = unbox_lean_int32(lean_ctor_get(head, 2));
+        cell->e3 = unbox_lean_int32(lean_ctor_get(head, 3));
+        cell->e4 = unbox_lean_int32(lean_ctor_get(head, 4));
+        cell->e5 = unbox_lean_int32(lean_ctor_get(head, 5));
+        cell->e6 = unbox_lean_int32(lean_ctor_get(head, 6));
+        cell->e7 = unbox_lean_int32(lean_ctor_get(head, 7));
+        cur = lean_ctor_get(cur, 1);
+    }
+
+    uint32_t avx2_energy = fano_cluster_energy_avx2(cluster);
+
+    uint32_t status = 0;
+    for (int t = 1; t <= 168; t++) {
+        uint32_t closed_cnt = klein_step_cluster_avx2(cluster);
+        uint32_t expected_cnt = (t == 168) ? 125 : 0;
+        if (closed_cnt != expected_cnt) {
+            status = 7;
+            break;
+        }
+    }
+
+    free(cluster);
+    lean_object *pair = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(pair, 0, lean_box_uint32(status));
+    lean_ctor_set(pair, 1, lean_box_uint32(avx2_energy));
+    return pair;
+}
+
+LEAN_EXPORT lean_obj_res l_EulerKernel_verify__avx2__native(b_lean_obj_arg octo_list) {
+    return lean_verify_avx2_native(octo_list);
 }

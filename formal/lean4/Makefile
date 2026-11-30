@@ -31,14 +31,17 @@ native/fano_octonion.o: ../../src/fano_octonion.asm
 native/klein_5x5x5.o: ../../src/klein_5x5x5.asm
 	nasm -f $(NASM_FMT) -I"$(INC_DIR)/" ../../src/klein_5x5x5.asm -o native/klein_5x5x5.o
 
+native/simd_avx2.o: ../../src/simd_avx2.asm
+	nasm -f $(NASM_FMT) -I"$(INC_DIR)/" ../../src/simd_avx2.asm -o native/simd_avx2.o
+
 native/ffi_bridge.o: native/ffi_bridge.c
 	$(CC) -O2 -fPIC -c native/ffi_bridge.c -I"$(LEAN_SYSROOT)/include" -o native/ffi_bridge.o
 
-$(LIB_TARGET): native/cell_i.o native/fano_octonion.o native/klein_5x5x5.o native/ffi_bridge.o
-	$(CC) $(LDFLAGS) native/cell_i.o native/fano_octonion.o native/klein_5x5x5.o native/ffi_bridge.o -o $(LIB_TARGET)
+$(LIB_TARGET): native/cell_i.o native/fano_octonion.o native/klein_5x5x5.o native/simd_avx2.o native/ffi_bridge.o
+	$(CC) $(LDFLAGS) native/cell_i.o native/fano_octonion.o native/klein_5x5x5.o native/simd_avx2.o native/ffi_bridge.o -o $(LIB_TARGET)
 
 test: $(LIB_TARGET)
 	lake env lean --load-dynlib=$(LIB_TARGET) --run EulerKernelLean4/VerifyNative.lean
 
 clean:
-	rm -f native/*.o native/*.dylib native/*.so
+	rm -f native/.o native/.dylib native/*.so
