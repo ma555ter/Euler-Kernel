@@ -31,9 +31,17 @@ typedef struct __attribute__((packed)) {
     uint64_t payload;
 } Cell168_C;
 
+typedef struct {
+    void    *base_ptr;
+    uint64_t capacity;
+    uint64_t offset;
+    uint64_t levels;
+} ArenaHdr_C;
+
 _Static_assert(sizeof(Cell168_C) == 168, "Cell168_C must be exactly 168 bytes");
 _Static_assert(offsetof(Cell168_C, e0) == 64, "e0 offset must match cell_168_t.e0");
 _Static_assert(offsetof(Cell168_C, neigh_px) == 112, "neighbors offset must match cell_168_t.neighbors");
+_Static_assert(sizeof(ArenaHdr_C) == 32, "ArenaHdr_C must be 32 bytes");
 
 extern uint32_t step_cell(Cell32 *c);
 extern void fano_mul_octonion(Cell168_C *dst, const Cell168_C *a, const Cell168_C *b);
@@ -41,6 +49,12 @@ extern void klein_init_cluster(Cell168_C *cluster);
 extern void klein_step_168(Cell168_C *cell);
 extern uint32_t klein_step_cluster_avx2(Cell168_C *cluster);
 extern uint32_t fano_cluster_energy_avx2(const Cell168_C *cluster);
+extern Cell168_C* db_arena_init(ArenaHdr_C *arena_hdr, void *mem_pool, uint64_t capacity);
+extern Cell168_C* db_fractal_unpack(ArenaHdr_C *arena_hdr, Cell168_C *cell);
+extern uint64_t db_fractal_archive(Cell168_C *cell);
+extern uint64_t db_arena_rebase(ArenaHdr_C *arena, void *new_base);
+extern uint32_t db_put(ArenaHdr_C *arena, uint64_t key, uint64_t value);
+extern uint32_t db_get(ArenaHdr_C *arena, uint64_t key, uint64_t *out_value);
 
 LEAN_EXPORT lean_obj_res lean_step_cell_native(b_lean_obj_arg cell_obj) {
     Cell32 c;
@@ -189,15 +203,10 @@ LEAN_EXPORT lean_obj_res l_EulerKernel_verify__klein__5x5x5__native(b_lean_obj_a
     return lean_verify_klein_5x5x5_native(unit);
 }
 
-// Верификация AVX2-функций из src/simd_avx2.asm:
-// 1. Заполняет 125 ячеек кластера 8D-октонионами из списка Lean `List OctoVec`
-// 2. Вызывает `fano_cluster_energy_avx2` (256-битный ymm vpmulld/vpaddd/vphaddd)
-// 3. Прогоняет `klein_step_cluster_avx2` на 168 тактах и проверяет синхронное закрытие 125 ячеек
-// Возвращает пару (статус_ошибки : UInt32, суммарная_энергия_AVX2 : UInt32)
 LEAN_EXPORT lean_obj_res lean_verify_avx2_native(b_lean_obj_arg octo_list) {
     if (!__builtin_cpu_supports("avx2")) {
         lean_object *pair = lean_alloc_ctor(0, 2, 0);
-        lean_ctor_set(pair, 0, lean_box_uint32(100)); // AVX2 не поддерживается CPU
+        lean_ctor_set(pair, 0, lean_box_uint32(100));
         lean_ctor_set(pair, 1, lean_box_uint32(0));
         return pair;
     }

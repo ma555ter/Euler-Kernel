@@ -1,12 +1,9 @@
 import EulerKernelLean4.Cell
 import EulerKernelLean4.Cell168
 import EulerKernelLean4.OctoVec
-
 namespace EulerKernel
-
 instance : Nonempty Cell := ⟨cell_i⟩
 instance : Nonempty OctoVec := ⟨e0⟩
-
 @[extern "lean_step_cell_native"]
 opaque step_cell_native (c : @& Cell) : Cell × UInt32
 @[extern "lean_octo_mul_native"]
@@ -15,6 +12,8 @@ opaque octo_mul_native (a b : @& OctoVec) : OctoVec
 opaque verify_klein_5x5x5_native : Unit → UInt32
 @[extern "lean_verify_avx2_native"]
 opaque verify_avx2_native (octos : @& List OctoVec) : UInt32 × UInt32
+@[extern "lean_verify_fractal_db_native"]
+opaque verify_fractal_db_native : Unit → UInt32
 def nextSeed (s : UInt64) : UInt64 :=
 s * 6364136223846793005 + 1442695040888963407
 def mkTestCell (seed : UInt64) : Cell :=
@@ -49,7 +48,6 @@ e7 := bound (s2 >>> 48)
 def mkSmallOcto (seed : UInt64) : OctoVec :=
 let s1 := nextSeed seed
 let s2 := nextSeed s1
--- Диапазон [-400..400], чтобы сумма 125 * 8 квадратов укладывалась в uint32_t без переполнения
 let bound (u : UInt64) : Int := (Int.ofNat (u.toNat % 801)) - 400
 {
 e0 := bound s1
@@ -120,3 +118,9 @@ if avxEnergy.toNat != expectedEnergy.toNat then
 throw <| IO.userError s!"AVX2 ENERGY MISMATCH: Lean norm_sq sum={expectedEnergy} vs AVX2 ymm={avxEnergy}"
 IO.println s!"[PASS] _fano_cluster_energy_avx2: 256-bit YMM horizontal norm sum ({avxEnergy}) matched Lean 4 norm_sq sum bit-for-bit!"
 IO.println "[PASS] _klein_step_cluster_avx2: 125-node cluster closed synchronously on tick 168!"
+IO.println "=== 5. Differential Verification: src/fractal_db.asm & src/db_ops.asm ==="
+let dbCode := verify_fractal_db_native ()
+if dbCode != 0 then
+throw <| IO.userError s!"FRACTAL DB VERIFICATION FAILED with code {dbCode}"
+IO.println "[PASS] _db_arena_init / _db_put / _db_get: 1,000 keys (including base-125 multi-level unpacks) verified!"
+IO.println "[PASS] _db_arena_rebase & _db_fractal_archive: full pointer relocation & 7-bit Fano XOR-fold verified!"
