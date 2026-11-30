@@ -88,3 +88,20 @@ lake build                        # Prove all theorems (zero sorry)
 lake build EulerKernelLean4.Audit # Verify axiom footprint
 make test                         # Assemble x86-64/AVX2 NASM & run differential FFI suite
 ```
+
+### Citation
+
+If you reference **Euler-Kernel** or its Lean 4 formalization in academic work, please cite the archived release (`DOI: 10.5281/zenodo.24680285`):
+
+```bibtex
+@software{loginov_2026_euler_kernel,
+  author       = {Loginov, Sergey},
+  title        = {{Euler-Kernel: Formal Verification in Lean 4 and Differential x86-64/AVX2 FFI Suite}},
+  month        = nov,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1.0.0},
+  doi          = {10.5281/zenodo.24680285},
+  url          = {https://doi.org}
+}
+```

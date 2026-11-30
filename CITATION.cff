@@ -5,8 +5,18 @@ title: "Euler-Kernel: Machine-Verified Algebraic Architecture and Differential x
 authors:
   - family-names: "Loginov"
     given-names: "Sergey"
+    affiliation: "Euler Kernel Group"
+doi: "10.5281/zenodo.24680285"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24680285"
+    description: "Version v1.0.0 archival DOI on Zenodo"
+  - type: doi
+    value: "10.5281/zenodo.24680284"
+    description: "Concept DOI representing all versions on Zenodo"
 repository-code: "https://github.com"
-url: "https://github.com"
+url: "https://doi.org"
+license: CC-BY-4.0
 abstract: >-
   Euler-Kernel is an x86-64 and AVX2 assembly computational kernel built on non-associative
   octonion algebra (Fano plane), a Z_4 x Z_24 x Z_21 phase oscillator (LCM = 168), and a
