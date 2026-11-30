@@ -29,9 +29,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y nasm
 
       - name: Install Lean 4 via elan
-        run: |
-          curl -sSf https://githubusercontent.com | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean4
 
       - name: Verify all theorems (zero sorry)
         run: lake build

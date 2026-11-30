@@ -30,7 +30,7 @@ jobs:
           mkdir -p build
           for f in src/*.asm; do
             base=$(basename "$f" .asm)
-            nasm -f elf64 "$f" -o "build/${base}.o"
+            nasm -f elf64 -Iinclude/ "$f" -o "build/${base}.o"
           done
           gcc -shared -o build/libeuler_kernel.so build/*.o
 
@@ -61,7 +61,7 @@ jobs:
           mkdir -p build
           for f in src/*.asm; do
             base=$(basename "$f" .asm)
-            nasm -f macho64 "$f" -o "build/${base}.o"
+            nasm -f macho64 -Iinclude/ "$f" -o "build/${base}.o"
           done
           arch -x86_64 clang -shared -o build/libeuler_kernel.dylib build/*.o
 
