@@ -34,3 +34,9 @@ env/
 *.swp
 *.swo
 *~
+
+paper/arxiv_submission.tar.gz
+paper/*.pdf
+paper/*.aux
+paper/*.log
+paper/*.out
