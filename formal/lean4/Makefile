@@ -10,7 +10,7 @@ ifeq ($(UNAME_S),Darwin)
 else
   NASM_FMT := elf64
   CC := gcc
-  LDFLAGS := -shared
+  LDFLAGS := -shared -Wl,-Bsymbolic
   LIB_EXT := so
 endif
 
