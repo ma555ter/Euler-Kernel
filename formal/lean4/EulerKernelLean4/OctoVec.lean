@@ -1,9 +1,10 @@
 namespace EulerKernel
 
 /--
-8-мерный вектор октониона `OctoVec` (соответствует 8-элементному вектору в `octo_mul_fano`):
+8-мерный вектор октониона `OctoVec` (соответствует слотам `+64..+95` в `cell_168_t`):
 `e0` — скалярная (действительная) компонента,
-`e1..e7` — 7 мнимых компонент базиса плоскости Фано.
+`e1..e6` — 3 поколения базиса (оси X, Y, Z),
+`e7` — стабилизатор горизонта.
 -/
 structure OctoVec where
   e0 : Int
@@ -33,19 +34,20 @@ def octo_neg (x : OctoVec) : OctoVec :=
 instance : Neg OctoVec := ⟨octo_neg⟩
 
 /--
-Умножение октонионов `octo_mul_fano` по 7 ориентированным прямым плоскости Фано:
-(1,2,4), (2,3,5), (3,4,6), (4,5,7), (5,6,1), (6,7,2), (7,1,3).
-Для каждой тройки (i,j,k): eᵢ⋆eⱼ = eₖ, eⱼ⋆eₖ = eᵢ, eₖ⋆eᵢ = eⱼ.
+Точная формула умножения `fano_mul_octonion` из `src/fano_octonion.asm`.
+Ориентированные линии Фано со стабилизатором горизонта `e7`:
+  L1=(1,2,7), L2=(3,4,7), L3=(5,6,7),
+  L4=(1,4,5), L5=(1,3,6), L6=(2,6,4), L7=(2,3,5).
 -/
 def octo_mul_fano (a b : OctoVec) : OctoVec := {
   e0 := a.e0*b.e0 - a.e1*b.e1 - a.e2*b.e2 - a.e3*b.e3 - a.e4*b.e4 - a.e5*b.e5 - a.e6*b.e6 - a.e7*b.e7
-  e1 := a.e0*b.e1 + a.e1*b.e0 + a.e2*b.e4 - a.e4*b.e2 + a.e5*b.e6 - a.e6*b.e5 + a.e3*b.e7 - a.e7*b.e3
-  e2 := a.e0*b.e2 + a.e2*b.e0 + a.e3*b.e5 - a.e5*b.e3 + a.e6*b.e7 - a.e7*b.e6 + a.e4*b.e1 - a.e1*b.e4
-  e3 := a.e0*b.e3 + a.e3*b.e0 + a.e4*b.e6 - a.e6*b.e4 + a.e7*b.e1 - a.e1*b.e7 + a.e5*b.e2 - a.e2*b.e5
-  e4 := a.e0*b.e4 + a.e4*b.e0 + a.e5*b.e7 - a.e7*b.e5 + a.e1*b.e2 - a.e2*b.e1 + a.e6*b.e3 - a.e3*b.e6
-  e5 := a.e0*b.e5 + a.e5*b.e0 + a.e6*b.e1 - a.e1*b.e6 + a.e2*b.e3 - a.e3*b.e2 + a.e7*b.e4 - a.e4*b.e7
-  e6 := a.e0*b.e6 + a.e6*b.e0 + a.e7*b.e2 - a.e2*b.e7 + a.e3*b.e4 - a.e4*b.e3 + a.e1*b.e5 - a.e5*b.e1
-  e7 := a.e0*b.e7 + a.e7*b.e0 + a.e1*b.e3 - a.e3*b.e1 + a.e4*b.e5 - a.e5*b.e4 + a.e2*b.e6 - a.e6*b.e2
+  e1 := a.e0*b.e1 + a.e1*b.e0 + a.e2*b.e7 - a.e7*b.e2 + a.e4*b.e5 - a.e5*b.e4 + a.e3*b.e6 - a.e6*b.e3
+  e2 := a.e0*b.e2 + a.e2*b.e0 + a.e7*b.e1 - a.e1*b.e7 + a.e6*b.e4 - a.e4*b.e6 + a.e3*b.e5 - a.e5*b.e3
+  e3 := a.e0*b.e3 + a.e3*b.e0 + a.e4*b.e7 - a.e7*b.e4 + a.e6*b.e1 - a.e1*b.e6 + a.e5*b.e2 - a.e2*b.e5
+  e4 := a.e0*b.e4 + a.e4*b.e0 + a.e7*b.e3 - a.e3*b.e7 + a.e5*b.e1 - a.e1*b.e5 + a.e2*b.e6 - a.e6*b.e2
+  e5 := a.e0*b.e5 + a.e5*b.e0 + a.e6*b.e7 - a.e7*b.e6 + a.e1*b.e4 - a.e4*b.e1 + a.e2*b.e3 - a.e3*b.e2
+  e6 := a.e0*b.e6 + a.e6*b.e0 + a.e7*b.e5 - a.e5*b.e7 + a.e1*b.e3 - a.e3*b.e1 + a.e4*b.e2 - a.e2*b.e4
+  e7 := a.e0*b.e7 + a.e7*b.e0 + a.e1*b.e2 - a.e2*b.e1 + a.e3*b.e4 - a.e4*b.e3 + a.e5*b.e6 - a.e6*b.e5
 }
 
 infixl:70 " ⋆ " => octo_mul_fano
@@ -78,10 +80,10 @@ theorem imag_units_square_neg_one :
     (e4 ⋆ e4 = -e0) ∧ (e5 ⋆ e5 = -e0) ∧ (e6 ⋆ e6 = -e0) ∧ (e7 ⋆ e7 = -e0) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Теорема 4: Все 7 ориентированных прямых плоскости Фано выполняются точно -/
+/-- Теорема 4: Все 7 ориентированных линий Фано из `src/fano_octonion.asm` выполняются точно -/
 theorem fano_lines_valid :
-    (e1 ⋆ e2 = e4) ∧ (e2 ⋆ e3 = e5) ∧ (e3 ⋆ e4 = e6) ∧
-    (e4 ⋆ e5 = e7) ∧ (e5 ⋆ e6 = e1) ∧ (e6 ⋆ e7 = e2) ∧ (e7 ⋆ e1 = e3) :=
+    (e1 ⋆ e2 = e7) ∧ (e3 ⋆ e4 = e7) ∧ (e5 ⋆ e6 = e7) ∧
+    (e1 ⋆ e4 = e5) ∧ (e1 ⋆ e3 = e6) ∧ (e2 ⋆ e6 = e4) ∧ (e2 ⋆ e3 = e5) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Теорема 5: Полная антикоммутативность всех пар различных мнимых единиц `eᵢ ⋆ eⱼ = -(eⱼ ⋆ eᵢ)` -/
@@ -89,8 +91,8 @@ theorem fano_basis_anticommutative :
     imag_basis.all (fun a => imag_basis.all (fun b => a == b || (a ⋆ b == -(b ⋆ a)))) = true :=
   rfl
 
-/-- Теорема 6: Неассоциативность октонионов — `(e1 ⋆ e2) ⋆ e3 ≠ e1 ⋆ (e2 ⋆ e3)` -/
-theorem octo_not_associative : (e1 ⋆ e2) ⋆ e3 ≠ e1 ⋆ (e2 ⋆ e3) := by
+/-- Теорема 6: Неассоциативность октонионов — `(e1 ⋆ e4) ⋆ e3 ≠ e1 ⋆ (e4 ⋆ e3)` -/
+theorem octo_not_associative : (e1 ⋆ e4) ⋆ e3 ≠ e1 ⋆ (e4 ⋆ e3) := by
   intro h; cases h
 
 /-- Теорема 7: Левая и правая альтернативность на всём мнимом базисе Фано -/
