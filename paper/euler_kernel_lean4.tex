@@ -3,15 +3,32 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
-\usepackage{hyperref}
 \usepackage{geometry}
-\geometry{margin=2.5cm}
+\usepackage{hyperref}
+
+\geometry{margin=2.4cm}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Euler-Kernel: Formal Verification of an Octonion-Klein Bottle Assembly Architecture in Lean 4},
+  pdfauthor={Sergey Loginov},
+  pdfsubject={Logic in Computer Science (cs.LO); Programming Languages (cs.PL); Mathematical Software (cs.MS)},
+  pdfkeywords={Lean 4, formal verification, x86-64 assembly, AVX2, octonions, Fano plane, Klein bottle, differential testing}
+}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
 
-\title{\textbf{Euler-Kernel: Formal Verification of an Octonion--Klein Bottle Assembly Architecture in Lean 4}}
-\author{Sergey Loginov \\ Euler Kernel Group \\ DOI: \href{https://doi.org}{\texttt{10.5281/zenodo.24680285}}}
+\title{\textbf{Euler-Kernel: Machine-Checked Verification of an Octonion--Klein Bottle Assembly Architecture in Lean 4}}
+\author{
+  \textbf{Sergey Loginov} \\
+  Euler Kernel Group, Saint Petersburg, Russia \\
+  Repository: \url{https://github.com} \\
+  Archival DOI: \href{https://doi.org}{\texttt{10.5281/zenodo.24680285}}
+}
 \date{November 30, 2026}
 
 \begin{document}
@@ -19,51 +36,62 @@
 \maketitle
 
 \begin{abstract}
-We present the formal specification and machine-checked verification of \textbf{Euler-Kernel}, a low-level computational kernel implemented directly in x86-64 and AVX2 NASM assembly. The architecture integrates three algebraic and topological primitives: (1) a branchless $\mathbb{Z}_4$ phase state machine coupled with a dual modular oscillator $\mathbb{Z}_{24} \times \mathbb{Z}_{21}$ achieving collision-free synchronization at period $\mathrm{LCM}(24,21) = 168$; (2) 8-dimensional octonion arithmetic $\mathbb{O}$ structured around seven oriented Fano plane lines with a horizon stabilizer $e_7$; and (3) a non-orientable $5 \times 5 \times 5$ Klein bottle memory topology with M\"obius seam orientation inversion. Using \textbf{Lean 4 (\texttt{v4.36.0})}, we prove all core algebraic, topological, and 32-bit bit-vector invariants with zero \texttt{sorryAx} dependencies, and bridge the formal specifications directly to compiled \texttt{elf64}/\texttt{macho64} NASM object files via a cross-platform Foreign Function Interface (FFI) differential test harness.
+We present the formal specification and machine-checked verification of \textbf{Euler-Kernel}, a low-level computational and storage kernel implemented directly in x86-64 and 256-bit AVX2 NASM assembly. The architecture unifies three algebraic and topological primitives: (1) a branchless $\mathbb{Z}_4$ phase automaton coupled with a dual modular oscillator $\mathbb{Z}_{24} \times \mathbb{Z}_{21}$ achieving collision-free synchronization at period $\mathrm{LCM}(24,21) = 168$; (2) 8-dimensional non-associative octonion arithmetic $\mathbb{O}$ structured around seven oriented Fano plane lines with a dedicated horizon stabilizer $e_7$; and (3) a non-orientable $5 \times 5 \times 5$ Klein bottle memory lattice with M\"obius seam orientation inversion and base-125 fractal indexing. Using \textbf{Lean 4 (\texttt{v4.36.0})}, we formally prove all algebraic, topological, and 32-bit bit-vector invariants with zero \texttt{sorryAx} dependencies, and validate all six compiled \texttt{elf64}/\texttt{macho64} assembly modules bit-for-bit against the Lean 4 specification via a cross-platform Foreign Function Interface (FFI) differential test harness.
 \end{abstract}
 
 \section{Introduction}
-High-performance kernels written directly in x86-64 and SIMD assembly eliminate compiler overhead and branch mispredictions, yet remain notoriously difficult to audit for algebraic soundness and memory safety. \textbf{Euler-Kernel} addresses this gap by pairing bare-metal NASM assembly routines with an executable, machine-checked specification in Lean 4.
+Bare-metal kernels written directly in x86-64 and SIMD assembly eliminate compiler abstraction overhead and branch mispredictions, yet remain notoriously difficult to verify for algebraic consistency and memory safety \cite{leroy2009compcert,klein2009sel4}. \textbf{Euler-Kernel} bridges this gap by pairing self-contained NASM assembly modules (\texttt{src/*.asm}) with an executable, machine-checked specification in the Lean 4 interactive theorem prover \cite{demoura2021lean4}. Rather than trusting informal correspondence between mathematics and machine code, every theorem in our Lean 4 development is audited for standard foundational axioms and coupled directly to compiled assembly object files through automated differential FFI testing.
 
-\section{Algebraic and Topological Architecture}
+\section{Algebraic and Topological Foundations}
 
 \subsection{Branchless $\mathbb{Z}_4$ Automaton and 168-Cycle Oscillator}
-Each state cell maintains a phase parity bit $p \in \{0,1\}$ and an entropy arrow $\varepsilon \in \{0,1\}$. Rather than branching on $\varepsilon$, the assembly kernel (\texttt{src/!i.asm}) computes signed modulo-4 reduction via two's-complement bit manipulation:
+Each state cell maintains a phase parity bit $p \in \{0,1\}$ and an entropy arrow $\varepsilon \in \{0,1\}$ (\texttt{src/!i.asm}). To avoid conditional branches on $\varepsilon$, the assembly routine computes signed modulo-4 reduction via two's-complement bit manipulation:
 \begin{equation}
   \mathrm{mod}_4(x, \varepsilon) = \bigl((x \oplus (-\varepsilon)) - (-\varepsilon)\bigr) \mathbin{\&} 3.
 \end{equation}
-\begin{theorem}[Bit-Vector Equivalence]
-For every 32-bit machine word $x \in \mathrm{BitVec}\ 32$ and $\varepsilon \in \{0,1\}$, the branchless sequence \texttt{neg / xor / sub / and 3} is bit-for-bit identical to conditional negation modulo $4$ (\texttt{asm\_branchless\_equiv}, discharged via \texttt{bv\_decide}).
+
+\begin{theorem}[32-Bit Branchless Equivalence]
+For every 32-bit machine word $x \in \mathrm{BitVec}\ 32$ and $\varepsilon \in \{0,1\}$, the branchless instruction sequence \texttt{neg / xor / sub / and 3} is bit-for-bit identical to conditional two's-complement negation modulo $4$ (\texttt{asm\_branchless\_equiv}, automatically discharged via SAT/SMT bit-blasting in \texttt{bv\_decide}). Moreover, the canonical initial state \texttt{cell\_i} reaches its absorbing closed state in exactly three transitions (\texttt{cell\_i\_closes\_in\_3\_steps}).
 \end{theorem}
 
-At the cluster level (\texttt{src/klein\_5x5x5.asm}), cells advance two coprime-stepped modular counters $c_{24} \in \mathbb{Z}_{24}$ and $c_{21} \in \mathbb{Z}_{21}$.
-\begin{theorem}[Minimal Synchronization Period]
-Starting from $(0,0)$, the trajectory $t \mapsto (t \bmod 24, t \bmod 21)$ visits $168$ distinct states for $t \in [0, 168)$ with zero internal phase collisions and returns to $(0,0)$ at $t = \mathrm{LCM}(24,21) = 168$ (\texttt{no\_phase\_collisions\_before\_168}, \texttt{minimal\_period\_168}).
+At the cluster level (\texttt{src/klein\_5x5x5.asm}), each $168$-byte cell advances two modular counters $c_{24} \in \mathbb{Z}_{24}$ and $c_{21} \in \mathbb{Z}_{21}$ using branchless \texttt{cmove} instructions.
+
+\begin{theorem}[Collision-Free Synchronization at $T = 168$]
+Starting from $(0,0)$, the trajectory $t \mapsto (t \bmod 24, t \bmod 21)$ visits $168$ pairwise distinct states across $t \in [0, 168)$ with zero internal phase collisions and returns to $(0,0)$ at $t = \mathrm{LCM}(24,21) = 168$ (\texttt{no\_phase\_collisions\_before\_168}, \texttt{minimal\_period\_168}).
 \end{theorem}
 
-\subsection{Octonion Multiplication on the Fano Plane}
-Data signatures and state rotors are represented as 8-dimensional octonions $x = e_0 + \sum_{k=1}^7 x_k e_k \in \mathbb{O}$ (\texttt{src/fano\_octonion.asm}). Multiplication is defined by seven oriented Fano triples passing through a dedicated horizon stabilizer $e_7$:
-\[
+\subsection{Octonion Multiplication and Fano Horizon Stabilizer}
+Data keys and state rotors are embedded into 8-dimensional octonions $x = x_0 e_0 + \sum_{k=1}^7 x_k e_k \in \mathbb{O}$ \cite{baez2002octonions} (\texttt{src/fano\_octonion.asm}). Multiplication is governed by seven oriented Fano plane triples passing through a dedicated horizon stabilizer $e_7$:
+\begin{equation}
   L_1=(1,2,7),\; L_2=(3,4,7),\; L_3=(5,6,7),\; L_4=(1,4,5),\; L_5=(1,3,6),\; L_6=(2,6,4),\; L_7=(2,3,5).
-\]
-\begin{theorem}[Non-Associative Octonion Laws]
-In \texttt{OctoVec.lean}, we mechanically prove $e_i^2 = -e_0$, full basis anticommutativity ($e_i \star e_j = -e_j \star e_i$ for $i \neq j$), non-associativity $(e_1 \star e_4) \star e_3 \neq e_1 \star (e_4 \star e_3)$, left and right basis alternativity, and conjugation antimultiplicativity $\overline{x \star y} = \overline{y} \star \overline{x}$.
+\end{equation}
+For each oriented triple $(i,j,k)$, basis products satisfy $e_i \star e_j = e_k$, $e_j \star e_k = e_i$, and $e_k \star e_i = e_j$. Alongside the product $c = a \star b$, the assembly kernel computes the seven quadratic Fano line energies $E_m(c) = c_{i_m}^2 + c_{j_m}^2 + c_{k_m}^2$ for $m \in \{1,\dots,7\}$.
+
+\begin{theorem}[Non-Associative Octonion Identities]
+In \texttt{OctoVec.lean}, we prove: (i) $e_0$ is a two-sided multiplicative identity; (ii) $e_i^2 = -e_0$ for all $i \in \{1,\dots,7\}$; (iii) full anticommutativity $e_i \star e_j = -(e_j \star e_i)$ for $i \neq j$; (iv) strict non-associativity $(e_1 \star e_4) \star e_3 \neq e_1 \star (e_4 \star e_3)$; (v) left and right basis alternativity $(e_i \star e_i) \star e_j = e_i \star (e_i \star e_j)$; and (vi) conjugation antimultiplicativity $\overline{x \star y} = \overline{y} \star \overline{x}$ for arbitrary $x, y \in \mathbb{O}$.
 \end{theorem}
 
-\subsection{Non-Orientable $5 \times 5 \times 5$ Klein Bottle Memory Lattice}
-Clusters are organized as $125$-cell lattices ($21{,}000$ bytes at $168$ bytes per cell) indexed linearly by $\mathrm{offset}(x,y,z) = 25x + 5y + z < 125$. Wrapping along the $x$-axis traverses a M\"obius identification $(x=4, y, z, o) \mapsto (0, 4-y, z, 1-o)$.
-\begin{theorem}[M\"obius Involution and Memory Safety]
-Linear indexing is injective and strictly bounded by $125$. A single 5-step traversal along $x$ reflects $y \mapsto 4-y$ and flips surface orientation $o \mapsto 1-o$, while a 10-step double wrap restores the exact initial coordinate and orientation (\texttt{klein\_double\_wrap\_identity}).
+\subsection{Non-Orientable $5 \times 5 \times 5$ Klein Bottle Lattice and Fractal Storage}
+Memory clusters are organized as $125$-cell lattices ($21{,}000$ bytes at $168$ bytes per cell) indexed linearly by $\mathrm{offset}(x,y,z) = 25x + 5y + z$. Periodic boundaries along $y$ and $z$ form cylindrical coordinates, whereas wrapping across the $x = 4 \to 0$ boundary applies a M\"obius twist $(4, y, z, o) \mapsto (0, 4-y, z, 1-o)$.
+
+\begin{theorem}[M\"obius Involution and Memory Bounds]
+In \texttt{FractalKlein.lean}, linear indexing is proven injective and strictly bounded by $125$ (\texttt{linear\_offset\_in\_bounds}). A single 5-step traversal along $x$ reflects $y \mapsto 4-y$ and flips surface orientation $o \mapsto 1-o$, whereas a 10-step double traversal restores the exact initial coordinate and orientation (\texttt{klein\_double\_wrap\_identity}).
 \end{theorem}
+
+For persistent key-value storage (\texttt{src/fractal\_db.asm}, \texttt{src/db\_ops.asm}), 64-bit keys are routed recursively down base-125 levels ($k \bmod 125$, $k \leftarrow \lfloor k / 125 \rfloor$) with an odd horizon signature $e_7 = ((k \oplus \texttt{0x9E3779B9}) \lor 1) \neq 0$. Sub-cluster archiving folds all $125$ child payloads via 7-bit cyclic XOR-rotation:
+\begin{equation}
+  H_{m+1} = \mathrm{ROTL}_{64}\bigl(H_m \oplus \mathrm{payload}_m,\; 7\bigr), \quad m = 0, \dots, 124.
+\end{equation}
 
 \section{Differential x86-64 and AVX2 FFI Verification}
-To ensure that compiled assembly binaries faithfully implement the proven Lean 4 semantics, we link all six assembly modules (\texttt{!i.asm}, \texttt{fano\_octonion.asm}, \texttt{klein\_5x5x5.asm}, \texttt{simd\_avx2.asm}, \texttt{fractal\_db.asm}, \texttt{db\_ops.asm}) into a shared library (\texttt{libcell\_native.so} / \texttt{.dylib}) and execute automated differential checks in CI:
+All Lean 4 theorems are checked by \texttt{Audit.lean} using \texttt{\#print axioms}, confirming reliance solely on standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, and \texttt{Lean.ofReduceBool}) with zero \texttt{sorryAx}. To close the gap between mathematical specifications and machine instructions, we compile all six NASM modules into a native shared library (\texttt{libcell\_native.so} on Linux \texttt{elf64}, \texttt{libcell\_native.dylib} on macOS \texttt{macho64}) and run a 5-stage differential FFI suite (\texttt{VerifyNative.lean}) on every commit via GitHub Actions:
 
 \begin{table}[h]
 \centering
+\small
 \begin{tabular}{@{}lll@{}}
 \toprule
-\textbf{Assembly Module} & \textbf{Lean 4 Specification} & \textbf{Differential FFI Validation} \\
+\textbf{Assembly Module} & \textbf{Lean 4 Specification} & \textbf{Automated FFI Differential Coverage} \\
 \midrule
 \texttt{src/!i.asm} & \texttt{Cell.lean} & Trace + $10{,}000$ random/boundary 32-bit states \\
 \texttt{src/fano\_octonion.asm} & \texttt{OctoVec.lean} & All $64$ basis pairs + $10{,}000$ random 8D octonions \\
@@ -72,10 +100,22 @@ To ensure that compiled assembly binaries faithfully implement the proven Lean 4
 \texttt{src/fractal\_db.asm}, \texttt{db\_ops.asm} & \texttt{FractalKlein.lean} & $1{,}000$ keys, $\bmod 125$ unpack, pointer rebase, XOR fold \\
 \bottomrule
 \end{tabular}
-\caption{Summary of formal specifications and native differential FFI coverage.}
+\caption{Formal specifications and native x86-64/AVX2 differential FFI coverage.}
 \end{table}
 
-\section{Conclusion and Availability}
-All Lean 4 proofs, axiom audits (\texttt{Audit.lean}), and cross-platform FFI test harnesses are open-source and continuously verified via GitHub Actions at \url{https://github.com}.
+\section{Conclusion and Reproducibility}
+All Lean 4 proofs, axiom audits, x86-64/AVX2 NASM sources, and CI workflows are permanently archived under DOI \href{https://doi.org}{\texttt{10.5281/zenodo.24680285}} and maintained at \url{https://github.com}.
 
+\begin{thebibliography}{9}
+
+\bibitem{demoura2021lean4}
+L. de Moura and S. Ullrich, ``The Lean 4 Theorem Prover and Programming Language,'' in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science, vol. 12699, Springer, pp. 625--635, 2021.
+
+\bibitem{leroy2009compcert}
+X. Leroy, ``Formal Verification of a Realistic Compiler,'' \emph{Communications of the ACM}, vol. 52, no. 7, pp. 107--115, 2009.
+\bibitem{klein2009sel4}
+G. Klein et al., ``seL4: Formal Verification of an OS Kernel,'' in \emph{Proceedings of the ACM SIGOPS 22nd Symposium on Operating Systems Principles (SOSP)}, pp. 207--220, 2009.
+\bibitem{baez2002octonions}
+J. C. Baez, ``The Octonions,'' \emph{Bulletin of the American Mathematical Society}, vol. 39, no. 2, pp. 145--205, 2002.
+\end{thebibliography}
 \end{document}

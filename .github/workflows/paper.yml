@@ -1,0 +1,31 @@
+name: Build LaTeX Preprint (PDF)
+
+on:
+  push:
+    paths:
+      - 'paper/**'
+      - '.github/workflows/paper.yml'
+  pull_request:
+    paths:
+      - 'paper/**'
+      - '.github/workflows/paper.yml'
+
+jobs:
+  build-pdf:
+    name: Compile arXiv Preprint PDF
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile LaTeX to PDF
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: paper/euler_kernel_lean4.tex
+          args: -pdf -interaction=nonstopmode -halt-on-error
+
+      - name: Upload Preprint PDF Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: euler-kernel-lean4-preprint-pdf
+          path: paper/euler_kernel_lean4.pdf
