@@ -1,0 +1,568 @@
+
+
+
+
+
+Euler-Kernel!i — Discrete & Continuous
+
+:root {
+  --bg-primary: #0b0e14;
+  --bg-secondary: #121721;
+  --bg-card: #141b26;
+  --bg-card-hover: #1a2332;
+  --border: #28334a;
+  --border-light: #2e3f58;
+  --text-primary: #e0e6f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #5f7a9c;
+  --accent-cyan: #38bdf8;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-purple: #a855f7;
+  --accent-orange: #ffb86b;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-sans); line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; position: relative; }
+.logo-area { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; cursor: pointer; }
+.logo-3d { display: flex; align-items: baseline; gap: 0.2rem; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.02em; text-shadow: 0 0 8px #3a7bd5, 0 4px 8px #000000, 2px 2px 0 #1a2a44; color: #b8d0ff; transform: perspective(400px) rotateX(2deg) rotateY(-2deg); transition: transform 0.2s; }
+.logo-3d:hover { transform: perspective(400px) rotateX(0deg) rotateY(0deg); }
+.logo-3d .exclaim { color: var(--accent-orange); font-size: 2.8rem; line-height: 1; }
+.logo-3d .i-char { color: #6ec8ff; font-style: italic; font-size: 2.8rem; line-height: 1; }
+.copyright { font-size: 0.72rem; color: var(--text-muted); letter-spacing: 0.6px; font-family: var(--font-mono); }
+.title-main { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; text-align: center; flex: 1; min-width: 220px; background: linear-gradient(135deg, #c0d4f0, #5e7ea0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-family: var(--font-mono); font-size: 1.65rem; }
+.entropy-clock { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; }
+.entropy-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); font-family: var(--font-mono); }
+.header-controls { display: flex; align-items: center; gap: 0.6rem; }
+.datetime { font-size: 0.85rem; font-weight: 500; color: #d0e0f0; background: #1a2332; padding: 0.3rem 0.9rem; border-radius: 20px; border: 1px solid var(--border-light); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.lang-switch { display: inline-flex; background: #1a2332; border: 1px solid var(--border-light); border-radius: 20px; padding: 2px; font-family: var(--font-mono); font-size: 0.78rem; }
+.lang-btn { background: transparent; border: none; color: var(--text-secondary); padding: 0.2rem 0.65rem; border-radius: 16px; cursor: pointer; font-family: inherit; font-weight: 600; }
+.lang-btn.active { background: var(--accent-orange); color: #0b0e14; }
+.admin-btn { background: #25324a; border: 1px solid #3e5a7a; color: #cddef5; padding: 0.3rem 1rem; border-radius: 30px; font-size: 0.78rem; cursor: pointer; }
+.admin-dropdown { display: none; position: absolute; right: 2rem; top: 5.5rem; background: #182230; border: 1px solid #3a4e6b; border-radius: 12px; padding: 1rem 1.5rem; box-shadow: 0 12px 30px #00000080; z-index: 100; color: #c8d8ee; font-size: 0.85rem; min-width: 240px; }
+.admin-dropdown.show { display: block; }
+nav { display: flex; flex-wrap: wrap; background: #10161f; border-bottom: 1px solid var(--border); padding: 0 2rem; gap: 0.2rem; }
+nav a { color: #b0c6e0; padding: 0.75rem 1.4rem; text-decoration: none; font-weight: 500; font-size: 0.88rem; border-bottom: 2px solid transparent; cursor: pointer; font-family: var(--font-mono); }
+nav a:hover { color: #ffffff; background: var(--bg-card-hover); }
+nav a.active { color: #ffffff; border-bottom-color: var(--accent-orange); background: var(--bg-card); }
+main { flex: 1; padding: 1.5rem 2rem 3rem 2rem; max-width: 1400px; margin: 0 auto; width: 100%; }
+.page-section { display: none; flex-direction: column; gap: 1.5rem; }
+.page-section.active-page { display: flex; }
+.top-banner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; background: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.08)); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 0.75rem 1.25rem; font-size: 0.88rem; }
+.badge-pass { display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.25rem 0.7rem; border-radius: 999px; font-weight: 600; font-family: var(--font-mono); font-size: 0.8rem; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 1.2rem 1.5rem; box-shadow: 0 6px 16px #00000040; }
+.card h3 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.8px; color: #92b0d4; margin-bottom: 0.85rem; border-left: 4px solid var(--accent-orange); padding-left: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.card p { color: var(--text-secondary); font-size: 0.92rem; }
+.formula { margin-top: 0.9rem; padding: 0.6rem 0.9rem; background: #0d121a; border: 1px solid var(--border); border-radius: 8px; font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent-cyan); }
+.canvas-box { height: 250px; background: #0b0f17; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 0.75rem; }
+canvas { width: 100%; height: 100%; display: block; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 1rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+.status-line { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-emerald); background: #0e141e; padding: 0.45rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); }
+.ctrl-btn { background: #25324a; border: 1px solid #3e5a7a; color: #e0e6f0; padding: 0.4rem 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.ctrl-btn.primary { background: var(--accent-orange); color: #0b0e14; border-color: var(--accent-orange); }
+.mem-bar { display: grid; grid-template-columns: 32fr 56fr 32fr 40fr 8fr; gap: 6px; }
+.mem-seg { padding: 0.85rem; border-radius: 10px; font-family: var(--font-mono); font-size: 0.8rem; border: 1px solid var(--border-light); background: #101620; }
+.mem-seg strong { display: block; margin-bottom: 0.3rem; color: var(--accent-orange); }
+.mem-seg span { color: var(--text-secondary); font-size: 0.75rem; }
+table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.85rem; }
+th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+th { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; }
+td.num { color: var(--accent-emerald); font-weight: 700; }
+pre { background: #0b0f17; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; font-family: var(--font-mono); font-size: 0.84rem; color: #cbd5e1; overflow-x: auto; }
+footer { background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 1.25rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; color: var(--text-secondary); }
+.footer-motto { display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-mono); }
+.footer-motto strong { color: var(--accent-orange); }
+@media (max-width: 960px) { .grid-2, .grid-3, .grid-4, .mem-bar { grid-template-columns: 1fr; } }
+
+
+
+<header>
+  <div class="logo-area" onclick="switchPage('you-here')">
+    <div class="logo-3d"><span>Euler-Kernel</span><span class="exclaim">!</span><span class="i-char">i</span></div>
+    <div class="copyright" data-i18n="brand_sub">Discrete &amp; Continuous • Klein-Fano Manifold</div>
+  </div>
+  <div class="title-main" data-i18n="hdr_title">Quantum-Thermodynamic Model &amp; Operator !i</div>
+  <div class="entropy-clock">
+    <div class="entropy-label" data-i18n="entropy_lbl">Entropy Arrow • System Time</div>
+    <div class="header-controls">
+      <div class="datetime" id="liveClock">2026-11-28 21:00:00</div>
+      <div class="lang-switch">
+        <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" id="btn-ru" onclick="setLang('ru')">RU</button>
+      </div>
+      <button class="admin-btn" onclick="document.getElementById('adminDropdown').classList.toggle('show')">Admin</button>
+    </div>
+  </div>
+  <div class="admin-dropdown" id="adminDropdown">
+    <p style="font-weight:600;color:var(--accent-amber);">Euler-Kernel Core v2.2.0</p>
+    <p>Arch: x86-64 NASM + AVX2</p>
+    <p>Cell: 168B (21 qwords)</p>
+    <p><a href="https://github.com" target="_blank" style="color:#8ec3ff;">GitHub Repository ↗</a></p>
+  </div>
+</header>
+
+<nav>
+  <a class="active" data-tab="you-here" onclick="switchPage('you-here')" data-i18n="tab_you">You Here (!i)</a>
+  <a data-tab="physics" onclick="switchPage('physics')" data-i18n="tab_phys">Physics &amp; φ</a>
+  <a data-tab="geometry" onclick="switchPage('geometry')" data-i18n="tab_geom">Geometry &amp; O</a>
+  <a data-tab="music" onclick="switchPage('music')" data-i18n="tab_music">Music &amp; Waves</a>
+  <a data-tab="mechanic" onclick="switchPage('mechanic')" data-i18n="tab_mech">Mechanic</a>
+  <a data-tab="kernel" onclick="switchPage('kernel')" data-i18n="tab_kern">x86-64 Kernel</a>
+</nav>
+
+<main>
+  <div id="page-you-here" class="page-section active-page">
+    <div class="top-banner">
+      <div>
+        <span class="badge-pass">● !i(Ψ) ≥ 1</span>
+        <span style="margin-left:0.6rem;font-family:var(--font-mono);">iℏ ∂|Ψ(t)⟩/∂t = H_eff(t)|Ψ(t)⟩ &nbsp;|&nbsp; φ(ω,t) = ωt + ln S(t) &nbsp;|&nbsp; Ratio 24/21 = 8/7 &nbsp;|&nbsp; O_{!i} = Γ(1+i)</span>
+      </div>
+      <span style="font-family:var(--font-mono);color:var(--accent-orange);font-weight:600;">ν = (24 - 21)/2 = 3/2 (Spinor Holonomy 2T)</span>
+    </div>
+
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <button class="ctrl-btn primary" id="qtPlayBtn" onclick="toggleQtPlay()" data-i18n="qt_pause">Pause Evolution</button>
+      <div style="display:flex;align-items:center;gap:0.6rem;font-family:var(--font-mono);font-size:0.84rem;">
+        <span style="color:var(--text-secondary);" data-i18n="qt_time">Normalized Time (t / T_common):</span>
+        <input type="range" id="qtTimeSlider" min="0" max="2" step="0.005" value="0" oninput="onQtSlider(this.value)" style="width:140px;accent-color:var(--accent-cyan);">
+        <span id="qtTimeVal" style="color:var(--accent-cyan);min-width:60px;">0.000 T</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.6rem;font-family:var(--font-mono);font-size:0.84rem;">
+        <span style="color:var(--text-secondary);" data-i18n="qt_gamma">Lindblad Decoherence (γ):</span>
+        <input type="range" id="qtGammaSlider" min="0" max="1.5" step="0.02" value="0" oninput="onQtGamma(this.value)" style="width:110px;accent-color:var(--accent-orange);">
+        <span id="qtGammaVal" style="color:var(--accent-orange);min-width:40px;">0.00</span>
+      </div>
+      <label style="display:flex;align-items:center;gap:0.5rem;font-family:var(--font-mono);font-size:0.84rem;cursor:pointer;color:var(--accent-emerald);">
+        <input type="checkbox" id="qtApplyGamma" checked onchange="drawQtAll()" style="accent-color:var(--accent-emerald);width:15px;height:15px;">
+        <span>Apply O_{!i} = Γ(1+i)</span>
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3><span data-i18n="qt_c1_t">1. Non-Orientable Möbius Holonomy (2T Double Loop)</span><span style="color:var(--accent-cyan);font-size:0.78rem;">Ψ(t+T) = -Ψ(t)</span></h3>
+        <div class="canvas-box"><canvas id="qtMobiusCanvas"></canvas></div>
+        <div class="legend-row"><span><span style="color:#38bdf8;">●</span> Möbius Manifold Mesh</span><span><span style="color:#10b981;">●</span> State Vector (+1)</span><span><span style="color:#f59e0b;">●</span> Inverted (-1 at t=T)</span></div>
+        <div class="status-line" id="qtMobiusStatus">Phase θ_M = 0.00π | Orientation: +1 | Quantized S(T)/S(0) = e^π ≈ 23.14</div>
+      </div>
+
+      <div class="card">
+        <h3><span data-i18n="qt_c2_t">2. 24/21 (8:7) Entropic Interference Beats</span><span style="color:var(--accent-emerald);font-size:0.78rem;">P(t) = cos²(πt / 2T)</span></h3>
+        <div class="canvas-box"><canvas id="qtBeatsCanvas"></canvas></div>
+        <div class="legend-row"><span><span style="color:#10b981;">━</span> Probability Envelope P(t)</span><span><span style="color:#38bdf8;">━</span> Re[Ψ(t)] (8:7 Harmonics)</span><span><span style="color:#f59e0b;">●</span> Current State</span></div>
+        <div class="status-line" id="qtBeatsStatus">P(t) = 1.000 | Δφ_S = 0.00π | Status: Constructive Maximum</div>
+      </div>
+
+      <div class="card">
+        <h3><span data-i18n="qt_c3_t">3. Operator !i = Γ(1+i) &amp; Generalized O_{!i}(S)</span><span style="color:var(--accent-orange);font-size:0.78rem;">!i = 0.4980 - 0.1549i</span></h3>
+        <div class="canvas-box"><canvas id="qtGammaCanvas"></canvas></div>
+        <div class="legend-row"><span><span style="color:#64748b;">○</span> Unit Circle |z| = 1</span><span><span style="color:#f59e0b;">●</span> Fixed !i = Γ(1+i)</span><span><span style="color:#a855f7;">●</span> Dynamic Γ(1 + i·ln S)</span></div>
+        <div class="status-line" id="qtGammaStatus">|Γ(1+i)| = sqrt(π/sinh(π)) ≈ 0.52156 | Probability Scaling |!i|² ≈ 0.27203</div>
+      </div>
+
+      <div class="card">
+        <h3><span data-i18n="qt_c4_t">4. Density Matrix Coherence ρ₀₁,₁₀(t) &amp; Berry Phase</span><span style="color:var(--accent-purple);font-size:0.78rem;">A = -½(d ln S_A + d ln S_B)</span></h3>
+        <div class="canvas-box"><canvas id="qtBerryCanvas"></canvas></div>
+        <div class="legend-row"><span><span style="color:#38bdf8;">━</span> Re[ρ₀₁,₁₀] (Triplet ↔ Singlet)</span><span><span style="color:#a855f7;">━</span> Im[ρ₀₁,₁₀] (Chiral)</span><span><span style="color:#f59e0b;">━</span> S_vN(ρ_A)</span></div>
+        <div class="status-line" id="qtBerryStatus">State: |Ψ⁺⟩ Triplet | Berry Phase γ_B = 0.00π | S_vN = 0.693 nat (ln 2)</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-physics" class="page-section">
+    <div class="top-banner"><span class="badge-pass">c • ℏ • G • Λ • φ</span><span data-i18n="ph_lead">Fundamental physical constants as boundary limits of information unpacking, phase quantization, and fractal curvature.</span></div>
+    <div class="grid-4">
+      <div class="card"><h3><span>c — <span data-i18n="ph_c_t">Speed of Light</span></span></h3><p data-i18n="ph_c_p">Maximum causal propagation rate per clock tick between adjacent Klein cells (UNPACK horizon limit).</p><div class="formula">Δx / Δt ≤ c • Causal Step</div></div>
+      <div class="card"><h3><span>ℏ — <span data-i18n="ph_h_t">Planck Constant</span></span></h3><p data-i18n="ph_h_p">Minimal discrete quantum of action and angular phase rotation in the cyclic group Z₄ (mod 4).</p><div class="formula">ΔS ≥ ℏ / 2 • Phase Quantum</div></div>
+      <div class="card"><h3><span>G — <span data-i18n="ph_g_t">Gravitational Constant</span></span></h3><p data-i18n="ph_g_p">Coupling between information density and geometric folding (ARCHIVE contraction into parent nodes).</p><div class="formula">Curvature ~ G · ρ_info</div></div>
+      <div class="card"><h3><span>Λ — <span data-i18n="ph_l_t">Cosmological Constant</span></span></h3><p data-i18n="ph_l_p">Residual vacuum energy of the non-zero horizon !i(Ψ) ≥ 1 preventing total gravitational collapse.</p><div class="formula">Λ · r_min² ~ 10⁻¹²²</div></div>
+    </div>
+    <div class="grid-3">
+      <div class="card"><h3 data-i18n="ph_fib_t">Fibonacci &amp; Golden Ratio φ</h3><p data-i18n="ph_fib_p">Self-similar recursive growth Fₙ = Fₙ₋₁ + Fₙ₋₂ governs how fractal levels (125ⁿ) distribute load without resonant collisions.</p><div class="formula">φ = (1 + √5) / 2 ≈ 1.6180339887</div></div>
+      <div class="card"><h3 data-i18n="ph_th_t">Thermodynamics &amp; Entropy Arrow</h3><p data-i18n="ph_th_p">Entropy is a reversible 1-bit orientation (entropy_arrow: forward ↔ backward). Crossing the Möbius twist inverts entropy flow.</p><div class="formula">ΔQ = k_B T ln 2 • entropy_arrow ^= 1</div></div>
+      <div class="card"><h3 data-i18n="ph_kin_t">Kinematics &amp; Field Dynamics</h3><p data-i18n="ph_kin_p">Classical trajectories emerge as averages over discrete phase hops. Near horizon e₇, barrier κ/(!i)² turns attraction into elastic bounce.</p><div class="formula">V_eff(r) = κ / (!i)² • Elastic Bounce</div></div>
+    </div>
+  </div>
+
+  <div id="page-geometry" class="page-section">
+    <div class="top-banner"><span class="badge-pass">O • PSL(2,7) • 168</span><span data-i18n="ga_lead">8-dimensional normed division algebra of octonions provides the coordinate frame (X, Y, Z) plus stabilized horizon axis e₇.</span></div>
+    <div class="grid-3">
+      <div class="card"><h3 data-i18n="ga_c1_t">Three Generations on Fano Plane</h3><p data-i18n="ga_c1_p">Seven imaginary units e₁..e₇ form 7 oriented lines. Three lines intersect at e₇: L₁=(1,2,7) → X, L₂=(3,4,7) → Y, L₃=(5,6,7) → Z.</p><div class="formula">e_i · e_j = +e_k (along arrow) / -e_k</div></div>
+Используйте код с осторожностью.
+Klein Bottle & Möbius TwistA 5×5×5 cube (125 cells) becomes a non-orientable Klein bottle when crossing the X boundary flips Y → (4 − Y) and inverts orientation.x = 5 → x = 0, y → 4 − y
+Symmetry Group PSL(2,7)The automorphism group of the Fano plane has order 168 — matching our 168-byte cell (21 qwords) and LCM(24, 21).|Aut(Fano)| = 168 = 7 × 24 = 8 × 21
+
+24 : 21 = 8 : 7Inside the 168-tick resonant cavity, octahedral (24) and Frobenius (21) waves interfere until phase unison.
+
+
+Harmonic Ratios & Fano Chords
+The ratio 24 : 21 simplifies to 8 : 7 — the Septimal Whole Tone. Two waves with periods 24 and 21 close their interference pattern every 168 steps.
+Ratio 24 : 21 = 8 : 7 (Septimal Whole Tone) • Unison = 168
+▶ Play 24:21 Fano Resonance (Web Audio)
+Field Propagation & Wave Duality
+A key lookup is a wave packet guided by phase parity. Constructive interference locks onto the target cell (MATCH), while collision reflects into a deeper octave.
+Ψ(x, t) = A · exp(i · (k·x − ω·t)) • r_min ≥ 1
+
+
+HARDWARE ROADMAPThe Euler Machine — our upcoming mechanical computer executing the !i operator in brass gears and cams without electricity.
+
+
+Differential Gear Train (24 & 21 Teeth)Two meshed brass gears with 24 and 21 teeth drive a planetary carrier. An index pin aligns once every 168 tooth engagements (7 turns of Z24, 8 turns of Z21).Z₁ = 24 teeth • Z₂ = 21 teeth • Full Lock = 168 steps
+Geneva Drive & Möbius ReverserA 4-slot Geneva wheel implements Z₄ phase states, while a cam at the center horizon e₇ flips a reversing bevel gear (entropy_arrow).4-Slot Geneva (Z₄) + Horizon Cam (e₇)
+
+
+EULER MACHINE • KINEMATIC GEAR SIMULATION24T × 21T = 168
+
+
+Pause / Resume Drive
+Teeth: 0 / 168
+
+
+
+v2.2.0 PRODUCTIONZero-branching NASM x86-64 assembly, AVX2 SIMD vectorization, ring-replicated TCP server & WebSocket 3D gateway.
+
+168-Byte Database Cell (21 Machine Qwords)
+
++0..+31 (32B)Slot 0: !i word (Z₄, c24, c21) + Fano L₁..L₃
++32..+63 (32B)Slots 4..7: Fano lines L₄..L₇ energy projections
++64..+95 (32B)Slots 8..11: Octonion O basis (e₀..e₇, 256-bit YMM)
++96..+159 (64B)Slots 12..19: Parent, Sub-cluster & 6 Klein neighbors
++160 (8B)Slot 20: 8B DB Payload
+
+
+
+Native x86-64 & AVX2 Benchmarks
+
+Kernel Primitive	Implementation	Throughput	Latency
+op_i (!i step)
+	Branchless x86-64 ASM	311.09 Mops/s	3.21 ns/op
+klein_step_168
+	Klein 5×5×5 + LCM(24,21)	80.18 Mops/s	12.47 ns/op
+fano_mul_octonion
+	7-Line Fano Octonion Product	41.24 Mops/s	24.25 ns/op
+db_get (fractal)
+	Multi-level 125ⁿ Lookup	9.91 Mops/s	100.89 ns/op
+db_put (fractal)
+	Dynamic 21KB Cluster Unpack	1.45 Mops/s	689.84 ns/op
+
+Quickstart & Launch
+git clone github.com && cd Euler-Kernel
+make clean && make test && make bench
+PYTHONPATH=. python3 -m euler_kernel.cli --standalone
+PYTHONPATH=. python3 -m euler_kernel.web --standalone
+
+
+Euler-Kernel!i
+—
+Discrete & Continuous: where discrete machine states weave a continuous manifold of physics, music, and meaning.
+
+
+© 2026 Euler-Kernel.com • GitHub
+
+
+
+const I18N = {
+  en: {
+    brand_sub: "Discrete & Continuous • Klein-Fano Manifold",
+    hdr_title: "Quantum-Thermodynamic Model & Operator !i",
+    entropy_lbl: "Entropy Arrow • System Time",
+    tab_you: "You Here (!i)", tab_phys: "Physics & φ", tab_geom: "Geometry & O", tab_music: "Music & Waves", tab_mech: "Mechanic", tab_kern: "x86-64 Kernel",
+    qt_pause: "Pause Evolution", qt_resume: "Resume Evolution", qt_time: "Normalized Time (t / T_common):", qt_gamma: "Lindblad Decoherence (γ):",
+    qt_c1_t: "1. Non-Orientable Möbius Holonomy (2T Double Loop)", qt_c2_t: "2. 24/21 (8:7) Entropic Interference Beats",
+    qt_c3_t: "3. Operator !i = Γ(1+i) & Generalized O_{!i}(S)", qt_c4_t: "4. Density Matrix Coherence ρ₀₁,₁₀(t) & Berry Phase",
+    ph_lead: "Fundamental physical constants as boundary limits of information unpacking, phase quantization, and fractal curvature.",
+    ph_c_t: "Speed of Light", ph_c_p: "Maximum causal propagation rate per clock tick between adjacent Klein cells (UNPACK horizon limit).",
+    ph_h_t: "Planck Constant", ph_h_p: "Minimal discrete quantum of action and angular phase rotation in the cyclic group Z₄ (mod 4).",
+    ph_g_t: "Gravitational Constant", ph_g_p: "Coupling between information density and geometric folding (ARCHIVE contraction into parent nodes).",
+    ph_l_t: "Cosmological Constant", ph_l_p: "Residual vacuum energy of the non-zero horizon !i(Ψ) ≥ 1 preventing total gravitational collapse.",
+    ph_fib_t: "Fibonacci & Golden Ratio φ", ph_fib_p: "Self-similar recursive growth Fₙ = Fₙ₋₁ + Fₙ₋₂ governs how fractal levels (125ⁿ) distribute load without resonant collisions.",
+    ph_th_t: "Thermodynamics & Entropy Arrow", ph_th_p: "Entropy is a reversible 1-bit orientation (entropy_arrow: forward ↔ backward). Crossing the Möbius twist inverts entropy flow.",
+    ph_kin_t: "Kinematics & Field Dynamics", ph_kin_p: "Classical trajectories emerge as averages over discrete phase hops. Near horizon e₇, barrier κ/(!i)² turns attraction into elastic bounce.",
+    ga_lead: "8-dimensional normed division algebra of octonions provides the coordinate frame (X, Y, Z) plus stabilized horizon axis e₇.",
+    ga_c1_t: "Three Generations on Fano Plane", ga_c1_p: "Seven imaginary units e₁..e₇ form 7 oriented lines. Three lines intersect at e₇: L₁=(1,2,7) → X, L₂=(3,4,7) → Y, L₃=(5,6,7) → Z.",
+    ga_c2_t: "Klein Bottle & Möbius Twist", ga_c2_p: "A 5×5×5 cube (125 cells) becomes a non-orientable Klein bottle when crossing the X boundary flips Y → (4 − Y) and inverts orientation.",
+    ga_c3_t: "Symmetry Group PSL(2,7)", ga_c3_p: "The automorphism group of the Fano plane has order 168 — matching our 168-byte cell (21 qwords) and LCM(24, 21).",
+    mu_lead: "Inside the 168-tick resonant cavity, octahedral (24) and Frobenius (21) waves interfere until phase unison.",
+    mu_c1_t: "Harmonic Ratios & Fano Chords", mu_c1_p: "The ratio 24 : 21 simplifies to 8 : 7 — the Septimal Whole Tone. Two waves with periods 24 and 21 close their interference pattern every 168 steps.",
+    mu_play: "▶ Play 24:21 Fano Resonance (Web Audio)",
+    mu_c2_t: "Field Propagation & Wave Duality", mu_c2_p: "A key lookup is a wave packet guided by phase parity. Constructive interference locks onto the target cell (MATCH), while collision reflects into a deeper octave.",
+    mc_lead: "The Euler Machine — our upcoming mechanical computer executing the !i operator in brass gears and cams without electricity.",
+    mc_c1_t: "Differential Gear Train (24 & 21 Teeth)", mc_c1_p: "Two meshed brass gears with 24 and 21 teeth drive a planetary carrier. An index pin aligns once every 168 tooth engagements (7 turns of Z24, 8 turns of Z21).",
+    mc_c2_t: "Geneva Drive & Möbius Reverser", mc_c2_p: "A 4-slot Geneva wheel implements Z₄ phase states, while a cam at the center horizon e₇ flips a reversing bevel gear (entropy_arrow).",
+    mc_toggle: "Pause / Resume Drive",
+    kn_lead: "Zero-branching NASM x86-64 assembly, AVX2 SIMD vectorization, ring-replicated TCP server & WebSocket 3D gateway.",
+    mem_title: "168-Byte Database Cell (21 Machine Qwords)",
+    seg1: "Slot 0: !i word (Z₄, c24, c21) + Fano L₁..L₃", seg2: "Slots 4..7: Fano lines L₄..L₇ energy projections",
+    seg3: "Slots 8..11: Octonion O basis (e₀..e₇, 256-bit YMM)", seg4: "Slots 12..19: Parent, Sub-cluster & 6 Klein neighbors", seg5: "Slot 20: 8B DB Payload",
+    bench_title: "Native x86-64 & AVX2 Benchmarks", th_op: "Kernel Primitive", th_impl: "Implementation", th_thr: "Throughput", th_lat: "Latency",
+    qs_title: "Quickstart & Launch",
+    foot_text: "Discrete & Continuous: where discrete machine states weave a continuous manifold of physics, music, and meaning."
+  },
+  ru: {
+    brand_sub: "Дискретное и Непрерывное • Многообразие Клейна-Фано",
+    hdr_title: "Квантово-термодинамическая модель и оператор !i",
+    entropy_lbl: "Стрела энтропии • Системное время",
+    tab_you: "You Here (!i)", tab_phys: "Физика и φ", tab_geom: "Геометрия и O", tab_music: "Музыка и Волны", tab_mech: "Машина Эйлера", tab_kern: "Ядро x86-64",
+    qt_pause: "Пауза эволюции", qt_resume: "Продолжить эволюцию", qt_time: "Нормированное время (t / T_common):", qt_gamma: "Декогеренция Линдблада (γ):",
+    qt_c1_t: "1. Неориентируемая голономия Мёбиуса (двойной цикл 2T)", qt_c2_t: "2. Энтропийные биения 24/21 (8:7)",
+    qt_c3_t: "3. Оператор !i = Γ(1+i) и обобщённый O_{!i}(S)", qt_c4_t: "4. Когерентность матрицы плотности ρ₀₁,₁₀(t) и фаза Берри",
+    ph_lead: "Фундаментальные физические константы как граничные пределы распаковки информации, квантования фазы и фрактальной кривизны.",
+    ph_c_t: "Скорость света", ph_c_p: "Предельная скорость причинной передачи состояния за один такт между соседними ячейками Клейна (предел распаковки UNPACK).",
+    ph_h_t: "Постоянная Планка", ph_h_p: "Минимальный дискретный квант действия и фазового поворота в циклической группе Z₄ (mod 4).",
+    ph_g_t: "Гравитационная постоянная", ph_g_p: "Связь плотности информации с геометрической свёрткой (сжатие ARCHIVE в родительские узлы фрактала).",
+    ph_l_t: "Космологическая постоянная", ph_l_p: "Остаточная энергия вакуума ненулевого горизонта !i(Ψ) ≥ 1, удерживающая Вселенную от полного коллапса.",
+    ph_fib_t: "Ряд Фибоначчи и золотое сечение φ", ph_fib_p: "Рекурсивный рост Fₙ = Fₙ₋₁ + Fₙ₋₂ определяет, как фрактальные уровни (125ⁿ) распределяют нагрузку без резонансных коллизий.",
+    ph_th_t: "Термодинамика и стрела энтропии", ph_th_p: "Энтропия — обратимая 1-битная ориентация (entropy_arrow: forward ↔ backward). Перекрут Мёбиуса инвертирует поток энтропии.",
+    ph_kin_t: "Кинематика и динамика поля", ph_kin_p: "Классические траектории возникают как усреднение фазовых переходов. Вблизи горизонта e₇ барьер κ/(!i)² даёт упругий отскок.",
+    ga_lead: "8-мерная нормированная алгебра октонионов задаёт координатный базис (X, Y, Z) и стабилизированную ось горизонта e₇.",
+    ga_c1_t: "Три поколения на плоскости Фано", ga_c1_p: "Семь мнимых единиц e₁..e₇ образуют 7 ориентированных линий: L₁=(1,2,7) → X, L₂=(3,4,7) → Y, L₃=(5,6,7) → Z.",
+    ga_c2_t: "Бутылка Клейна и перекрут Мёбиуса", ga_c2_p: "Куб 5×5×5 (125 ячеек) сворачивается в бутылку Клейна: выход за границу X переворачивает Y → (4 − Y) и инвертирует ориентацию.",
+    ga_c3_t: "Группа симметрий PSL(2,7)", ga_c3_p: "Группа автоморфизмов плоскости Фано имеет порядок 168 — это размер ячейки БД в байтах (21 qword) и НОК(24, 21).",
+    mu_lead: "Внутри замкнутого резонатора из 168 тактов волны октаэдра (24) и Фробениуса (21) дают биения до фазового унисона.",
+    mu_c1_t: "Музыкальные пропорции и аккорды Фано", mu_c1_p: "Отношение 24 : 21 = 8 : 7 (септимальный целый тон). Две волны с периодами 24 и 21 замыкают интерференцию каждые 168 шагов.",
+    mu_play: "▶ Прослушать резонанс 24:21 (Web Audio)",
+    mu_c2_t: "Распространение поля и волновой дуализм", mu_c2_p: "Поиск ключа — волновой пакет, ведомый чётностью фазы. Конструктивная интерференция фиксирует узел (MATCH), а коллизия отражает вглубь.",
+    mc_lead: "«Машина Эйлера» — наш будущий механический вычислитель, исполняющий оператор !i в латунных шестернях и кулачках без электричества.",
+    mc_c1_t: "Дифференциальная передача (24 и 21 зуб)", mc_c1_p: "Две сцепленные шестерни на 24 и 21 зуб вращают водило. Штифт попадает в паз раз в 168 зацеплений (7 оборотов Z24, 8 оборотов Z21).",
+    mc_c2_t: "Мальтийский крест и реверс Мёбиуса", mc_c2_p: "4-пазовый мальтийский крест реализует состояния Z₄, а кулачок горизонта e₇ перекидывает конический реверс (entropy_arrow).",
+    mc_toggle: "Пауза / Пуск привода",
+    kn_lead: "Линейный ассемблер NASM x86-64, SIMD-векторизация AVX2, TCP-сервер с кольцевой репликацией и WebSocket 3D-шлюз.",
+    mem_title: "Ячейка БД размером 168 байт (21 машинное слово qword)",
+    seg1: "Слот 0: слово !i (Z₄, c24, c21) + линии Фано L₁..L₃", seg2: "Слоты 4..7: проекции энергий линий Фано L₄..L₇",
+    seg3: "Слоты 8..11: октонионный базис O (e₀..e₇, 256-бит YMM)", seg4: "Слоты 12..19: родитель, суб-кластер и 6 соседей Клейна", seg5: "Слот 20: 8Б данных БД",
+    bench_title: "Нативные бенчмарки x86-64 и AVX2", th_op: "Примитив ядра", th_impl: "Реализация", th_thr: "Пропускная способность", th_lat: "Задержка",
+    qs_title: "Быстрый старт и запуск",
+    foot_text: "Дискретное и Непрерывное: где дискретные машинные состояния ткут непрерывное многообразие физики, музыки и смысла."
+  }
+};
+
+let currentLang = "en";
+function setLang(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.getElementById("btn-en").classList.toggle("active", lang === "en");
+  document.getElementById("btn-ru").classList.toggle("active", lang === "ru");
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+if (I18N[lang][k]) el.textContent = I18N[lang][k];
+});
+}
+function updateClock() {
+const el = document.getElementById("liveClock");
+if (el) el.textContent = new Date().toISOString().replace("T", " ").substring(0, 19) + " UTC";
+}
+setInterval(updateClock, 1000); updateClock();
+function switchPage(pageId) {
+document.querySelectorAll(".page-section").forEach(p => p.classList.remove("active-page"));
+document.querySelectorAll("nav a").forEach(b => b.classList.remove("active"));
+const target = document.getElementById("page-" + pageId);
+if (target) target.classList.add("active-page");
+const btn = document.querySelector(nav a[data-tab="${pageId}"]);
+if (btn) btn.classList.add("active");
+history.replaceState(null, "", "#" + pageId);
+}
+window.addEventListener("load", () => {
+const h = location.hash.replace("#", "");
+if (h && document.getElementById("page-" + h)) switchPage(h);
+});
+function playFanoChord() {
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+if (!AudioCtx) return;
+const ctx = new AudioCtx(), now = ctx.currentTime;
+[210, 240, 336].forEach((f, idx) => {
+const osc = ctx.createOscillator(), gain = ctx.createGain();
+osc.type = idx % 2 === 0 ? "sine" : "triangle";
+osc.frequency.setValueAtTime(f, now);
+gain.gain.setValueAtTime(0.001, now);
+gain.gain.exponentialRampToValueAtTime(0.08, now + 0.15);
+gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+osc.connect(gain); gain.connect(ctx.destination);
+osc.start(now); osc.stop(now + 2.3);
+});
+document.getElementById("audioStatus").textContent = currentLang === "ru"
+? "Звучит аккорд Фано: 210 Гц (цикл 21) + 240 Гц (цикл 24) + 336 Гц (резонанс 168)"
+: "Playing Fano Chord: 210 Hz (cycle 21) + 240 Hz (cycle 24) + 336 Hz (168 resonance)";
+}
+let qtTime = 0.0, qtGamma = 0.0, qtPlaying = true;
+function toggleQtPlay() {
+qtPlaying = !qtPlaying;
+document.getElementById("qtPlayBtn").textContent = qtPlaying ? I18N[currentLang].qt_pause : I18N[currentLang].qt_resume;
+}
+function onQtSlider(v) { qtTime = parseFloat(v); document.getElementById("qtTimeVal").textContent = qtTime.toFixed(3) + " T"; drawQtAll(); }
+function onQtGamma(v) { qtGamma = parseFloat(v); document.getElementById("qtGammaVal").textContent = qtGamma.toFixed(2); drawQtAll(); }
+function complexGamma1PlusIy(y) {
+const p = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+let re = 0.99999999999980993, im = 0.0;
+for (let k = 0; k < p.length; k++) {
+const d = (k + 1) * (k + 1) + y * y;
+re += p[k] * (k + 1) / d; im += -p[k] * y / d;
+}
+const lnMod = 0.5 * Math.log(56.25 + y * y), argT = Math.atan2(y, 7.5);
+const expRe = 0.5 * lnMod - y * argT - 7.5, expIm = 0.5 * argT + y * lnMod - y;
+const mag = Math.sqrt(2 * Math.PI) * Math.exp(expRe);
+const aRe = mag * Math.cos(expIm), aIm = mag * Math.sin(expIm);
+return { re: aRe * re - aIm * im, im: aRe * im + aIm * re };
+}
+function mobiusPt(u, v, R, tilt, cx, cy) {
+const x3 = (R + v * Math.cos(u / 2)) * Math.cos(u), y3 = (R + v * Math.cos(u / 2)) * Math.sin(u), z3 = v * Math.sin(u / 2);
+return { x: cx + x3, y: cy + y3 * Math.sin(tilt) - z3 * Math.cos(tilt) };
+}
+function drawMobiusCard() {
+const cvs = document.getElementById("qtMobiusCanvas");
+if (!cvs || cvs.clientWidth === 0) return;
+cvs.width = cvs.clientWidth; cvs.height = cvs.clientHeight;
+const ctx = cvs.getContext("2d"), w = cvs.width, h = cvs.height;
+ctx.clearRect(0, 0, w, h);
+const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.28, halfW = R * 0.34, tilt = 0.48;
+ctx.strokeStyle = "rgba(56, 189, 248, 0.24)"; ctx.lineWidth = 1;
+for (let i = 0; i <= 48; i++) {
+const u = (i / 48) * Math.PI * 2, p1 = mobiusPt(u, halfW, R, tilt, cx, cy), p2 = mobiusPt(u, -halfW, R, tilt, cx, cy);
+ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+}
+[-halfW, 0, halfW].forEach(v => {
+ctx.beginPath();
+for (let i = 0; i <= 48; i++) {
+const pt = mobiusPt((i / 48) * Math.PI * 2, v, R, tilt, cx, cy);
+if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+}
+ctx.strokeStyle = v === 0 ? "rgba(56, 189, 248, 0.45)" : "rgba(56, 189, 248, 0.2)"; ctx.stroke();
+});
+const uC = qtTime * Math.PI * 2, orient = Math.cos(qtTime * Math.PI) >= 0 ? 1 : -1;
+const pB = mobiusPt(uC, 0, R, tilt, cx, cy), pT = mobiusPt(uC, halfW * 0.85 * Math.cos(qtTime * Math.PI), R, tilt, cx, cy);
+ctx.strokeStyle = orient > 0 ? "#10b981" : "#f59e0b"; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pT.x, pT.y); ctx.stroke();
+ctx.fillStyle = orient > 0 ? "#10b981" : "#f59e0b";
+ctx.beginPath(); ctx.arc(pT.x, pT.y, 5.5, 0, Math.PI * 2); ctx.fill();
+document.getElementById("qtMobiusStatus").textContent = Phase θ_M = ${qtTime.toFixed(2)}π | Orientation: ${orient > 0 ? "+1" : "-1"} | S(t)/S(0) = ${Math.exp(Math.PI * qtTime).toFixed(2)} (e^π ≈ 23.14);
+}
+function drawBeatsCard() {
+const cvs = document.getElementById("qtBeatsCanvas");
+if (!cvs || cvs.clientWidth === 0) return;
+cvs.width = cvs.clientWidth; cvs.height = cvs.clientHeight;
+const ctx = cvs.getContext("2d"), w = cvs.width, h = cvs.height, midY = h * 0.55, amp = h * 0.36;
+ctx.clearRect(0, 0, w, h);
+ctx.strokeStyle = "rgba(148, 163, 184, 0.15)"; ctx.beginPath(); ctx.moveTo(16, midY); ctx.lineTo(w - 16, midY); ctx.stroke();
+ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5; ctx.beginPath();
+for (let px = 16; px <= w - 16; px++) {
+const t = ((px - 16) / (w - 32)) * 2.0;
+const py = midY - 0.5 * (Math.cos(24 * Math.PI * t) + Math.cos(21 * Math.PI * t)) * Math.exp(-qtGamma * t) * amp;
+if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.stroke();
+ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2.2; ctx.beginPath();
+for (let px = 16; px <= w - 16; px++) {
+const t = ((px - 16) / (w - 32)) * 2.0;
+const py = midY - Math.pow(Math.cos(Math.PI * t / 2), 2) * Math.exp(-qtGamma * t) * amp;
+if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.stroke();
+const curX = 16 + (qtTime / 2.0) * (w - 32), curP = Math.pow(Math.cos(Math.PI * qtTime / 2), 2) * Math.exp(-qtGamma * qtTime);
+ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(curX, midY - curP * amp, 5.5, 0, Math.PI * 2); ctx.fill();
+const st = curP > 0.85 ? "Constructive Maximum" : (curP < 0.15 ? "Destructive Node (Bounce)" : "Interference Beat");
+document.getElementById("qtBeatsStatus").textContent = P(t) = ${curP.toFixed(3)} | Δφ_S = ${(1.5 * qtTime).toFixed(2)}π | Status: ${st};
+}
+function drawGammaCard() {
+const cvs = document.getElementById("qtGammaCanvas");
+if (!cvs || cvs.clientWidth === 0) return;
+cvs.width = cvs.clientWidth; cvs.height = cvs.clientHeight;
+const ctx = cvs.getContext("2d"), w = cvs.width, h = cvs.height, cx = w * 0.42, cy = h * 0.5, R = Math.min(w, h) * 0.36;
+ctx.clearRect(0, 0, w, h);
+ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+ctx.beginPath(); ctx.moveTo(cx - R * 1.25, cy); ctx.lineTo(cx + R * 1.35, cy); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(cx, cy - R * 1.15); ctx.lineTo(cx, cy + R * 1.15); ctx.stroke();
+ctx.strokeStyle = "rgba(100, 116, 139, 0.55)"; ctx.setLineDash([4, 4]);
+ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2; ctx.beginPath();
+for (let i = 0; i <= 120; i++) {
+const g = complexGamma1PlusIy((i / 120) * Math.PI * 2);
+const px = cx + g.re * R, py = cy - g.im * R;
+if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.stroke();
+const gCur = complexGamma1PlusIy(qtTime * Math.PI);
+ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(cx + gCur.re * R, cy - gCur.im * R, 5, 0, Math.PI * 2); ctx.fill();
+const apply = document.getElementById("qtApplyGamma").checked;
+ctx.fillStyle = apply ? "#f59e0b" : "#475569";
+ctx.beginPath(); ctx.arc(cx + 0.4980 * R, cy + 0.1549 * R, 6, 0, Math.PI * 2); ctx.fill();
+document.getElementById("qtGammaStatus").textContent = |Γ(1+i)| = sqrt(π/sinh(π)) ≈ 0.52156 | Dynamic |O_{!i}(S)|² = ${(gCur.re*gCur.re + gCur.im*gCur.im).toFixed(5)} (|!i|² ≈ 0.27203);
+}
+function drawBerryCard() {
+const cvs = document.getElementById("qtBerryCanvas");
+if (!cvs || cvs.clientWidth === 0) return;
+cvs.width = cvs.clientWidth; cvs.height = cvs.clientHeight;
+const ctx = cvs.getContext("2d"), w = cvs.width, h = cvs.height, midY = h * 0.52, amp = h * 0.36;
+ctx.clearRect(0, 0, w, h);
+ctx.strokeStyle = "rgba(148, 163, 184, 0.15)"; ctx.beginPath(); ctx.moveTo(16, midY); ctx.lineTo(w - 16, midY); ctx.stroke();
+const scale = document.getElementById("qtApplyGamma").checked ? 0.52156 : 1.0;
+ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
+for (let px = 16; px <= w - 16; px++) {
+const t = ((px - 16) / (w - 32)) * 2.0;
+const py = midY - 0.5 * Math.cos(3 * Math.PI * t) * Math.exp(-qtGamma * t) * scale * amp * 1.7;
+if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.stroke();
+ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 1.6; ctx.beginPath();
+for (let px = 16; px <= w - 16; px++) {
+const t = ((px - 16) / (w - 32)) * 2.0;
+const py = midY - 0.5 * Math.sin(3 * Math.PI * t) * Math.exp(-qtGamma * t) * scale * amp * 1.7;
+if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.stroke();
+ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.8; ctx.beginPath();
+for (let px = 16; px <= w - 16; px++) {
+const t = ((px - 16) / (w - 32)) * 2.0;
+const py = midY - (0.693 * (1 - 0.18 * qtGamma * t) - 0.35) * amp;
+if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.stroke();
+const curX = 16 + (qtTime / 2.0) * (w - 32);
+ctx.strokeStyle = "rgba(245, 158, 11, 0.55)"; ctx.beginPath(); ctx.moveTo(curX, 14); ctx.lineTo(curX, h - 14); ctx.stroke();
+const reNow = Math.cos(3 * Math.PI * qtTime) * Math.exp(-qtGamma * qtTime);
+const st = reNow > 0.2 ? "|Ψ⁺⟩ Triplet" : (reNow < -0.2 ? "|Ψ⁻⟩ Singlet" : "Chiral Superposition");
+document.getElementById("qtBerryStatus").textContent = State: ${st} | Berry Phase γ_B = ${(qtTime * 0.5).toFixed(2)}π | S_vN = ${(0.693 * (1 - 0.18 * qtGamma * qtTime)).toFixed(3)} nat (ln 2);
+}
+function drawQtAll() { drawMobiusCard(); drawBeatsCard(); drawGammaCard(); drawBerryCard(); }
+function animateQt() {
+if (qtPlaying) {
+qtTime += 0.004; if (qtTime > 2.0) qtTime = 0.0;
+const sl = document.getElementById("qtTimeSlider"), vl = document.getElementById("qtTimeVal");
+if (sl && vl) { sl.value = qtTime.toFixed(3); vl.textContent = qtTime.toFixed(3) + " T"; }
+}
+drawQtAll(); requestAnimationFrame(animateQt);
+}
+animateQt();
+const gCanvas = document.getElementById("gearCanvas"), gCtx = gCanvas.getContext("2d");
+let gearAngle = 0, gearRunning = true;
+function drawGear(ctx, cx, cy, rOut, rIn, teeth, angle, color, marker) {
+ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle); ctx.beginPath();
+const step = (Math.PI * 2) / teeth;
+for (let i = 0; i < teeth; i++) {
+const a0 = i * step, a1 = a0 + step * 0.25, a2 = a0 + step * 0.5, a3 = a0 + step * 0.75;
+if (i === 0) ctx.moveTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn); else ctx.lineTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
+ctx.lineTo(Math.cos(a1) * rOut, Math.sin(a1) * rOut); ctx.lineTo(Math.cos(a2) * rOut, Math.sin(a2) * rOut); ctx.lineTo(Math.cos(a3) * rIn, Math.sin(a3) * rIn);
+}
+ctx.closePath(); ctx.fillStyle = "rgba(17, 25, 39, 0.9)"; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+ctx.beginPath(); ctx.arc(rIn * 0.65, 0, 5, 0, Math.PI * 2); ctx.fillStyle = marker; ctx.fill();
+ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.strokeStyle = color; ctx.stroke(); ctx.restore();
+}
+function renderGears() {
+if (gCanvas && gCanvas.clientWidth > 0) {
+gCanvas.width = gCanvas.clientWidth; gCanvas.height = gCanvas.clientHeight;
+const w = gCanvas.width, h = gCanvas.height; gCtx.clearRect(0, 0, w, h);
+const r1 = 84, r2 = 73.5, cx1 = w / 2 - r1 + 4, cx2 = w / 2 + r2 - 4, cy = h / 2;
+drawGear(gCtx, cx1, cy, r1 + 6, r1 - 6, 24, gearAngle, "#38bdf8", "#f59e0b");
+drawGear(gCtx, cx2, cy, r2 + 6, r2 - 6, 21, -gearAngle * (24 / 21) + Math.PI / 21, "#f59e0b", "#10b981");
+const engaged = Math.floor((gearAngle / (Math.PI * 2)) * 24) % 168;
+const t24 = (gearAngle / (Math.PI * 2)) % 7, t21 = ((gearAngle * (24 / 21)) / (Math.PI * 2)) % 8;
+document.getElementById("gearReadout").textContent = Teeth: ${engaged}/168 | Z24: ${t24.toFixed(1)}/7 | Z21: ${t21.toFixed(1)}/8;
+if (gearRunning) gearAngle += 0.012;
+}
+requestAnimationFrame(renderGears);
+}
+renderGears();
+
