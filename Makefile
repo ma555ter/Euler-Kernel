@@ -7,26 +7,42 @@ ifeq ($(UNAME_S),Darwin)
     CFLAGS   := -O3 -mavx2 -std=c11 -Wall -Wextra -arch x86_64 -Iinclude/
     LDFLAGS  := -arch x86_64 -dynamiclib
     LIB_EXT  := dylib
+    RPATH_LD := -Wl,-rpath,@loader_path/../external/juvenile-sense/build
 else
     CC       := gcc
     ASMFLAGS := -f elf64 -Iinclude/
     CFLAGS   := -O3 -mavx2 -std=c11 -Wall -Wextra -Iinclude/
     LDFLAGS  := -shared -fPIC -Wl,-z,noexecstack
     LIB_EXT  := so
+    RPATH_LD := -Wl,-rpath,'$$ORIGIN/../external/juvenile-sense/build'
 endif
 
-SRC_I    := src/!i.asm
-SRC_KL   := src/klein_5x5x5.asm
-SRC_FR   := src/fractal_db.asm
-SRC_FN   := src/fano_octonion.asm
-SRC_DB   := src/db_ops.asm
-SRC_SIMD := src/simd_avx2.asm
+SRC_I      := src/!i.asm
+SRC_KL     := src/klein_5x5x5.asm
+SRC_FR     := src/fractal_db.asm
+SRC_FN     := src/fano_octonion.asm
+SRC_DB     := src/db_ops.asm
+SRC_SIMD   := src/simd_avx2.asm
+SRC_BRIDGE := src/bridge_504.asm
 
-OBJS    := build/op_i.o build/klein_5x5x5.o build/fractal_db.o build/fano_octonion.o build/db_ops.o build/simd_avx2.o
+OBJS := build/op_i.o build/klein_5x5x5.o build/fractal_db.o build/fano_octonion.o build/db_ops.o build/simd_avx2.o
+ifneq ($(wildcard $(SRC_BRIDGE)),)
+    OBJS += build/bridge_504.o
+endif
+
+JUVENILE_DIR := external/juvenile-sense
+JUVENILE_LIB := $(JUVENILE_DIR)/build/libjuvenile_sense.$(LIB_EXT)
+
+CFLAGS  += -I$(JUVENILE_DIR)/include
+LDFLAGS += -L$(JUVENILE_DIR)/build -ljuvenile_sense $(RPATH_LD)
+
 LIB_OUT := build/libeuler.$(LIB_EXT)
 BENCH   := build/bench_native
 
 all: $(LIB_OUT)
+
+$(JUVENILE_LIB):
+	$(MAKE) -C $(JUVENILE_DIR) lib
 
 build:
 	mkdir -p build
@@ -49,14 +65,11 @@ build/db_ops.o: $(SRC_DB) include/cell_168.inc | build
 build/simd_avx2.o: $(SRC_SIMD) include/cell_168.inc | build
 	$(ASM) $(ASMFLAGS) "$(SRC_SIMD)" -o $@
 
-$(LIB_OUT): $(OBJS)
-	$(CC) $(LDFLAGS) $(OBJS) -o $(LIB_OUT)
+build/bridge_504.o: $(SRC_BRIDGE) include/euler_juvenile_bridge.h | build
+	$(ASM) $(ASMFLAGS) "$(SRC_BRIDGE)" -o $@
 
-$(BENCH): tests/bench_native.c include/euler_kernel.h $(OBJS)
-	$(CC) $(CFLAGS) tests/bench_native.c $(OBJS) -o $(BENCH)
-
-bench: $(BENCH)
-	./$(BENCH)
+$(LIB_OUT): $(JUVENILE_LIB) $(OBJS)
+	$(CC) $(LDFLAGS) $(OBJS) -o $@
 
 test: $(LIB_OUT)
 	PYTHONPATH=tests python3 tests/test_op_i.py
@@ -75,13 +88,3 @@ clean:
 	rm -rf build
 
 .PHONY: all bench test clean
-
-# --- juvenile-sense (Fractal 504 FSM & AVX2 Batch) ---
-JUVENILE_DIR = external/juvenile-sense
-JUVENILE_LIB = $(JUVENILE_DIR)/build/libjuvenile_sense.so
-
-CFLAGS  += -I$(JUVENILE_DIR)/include
-LDFLAGS += -L$(JUVENILE_DIR)/build -ljuvenile_sense -Wl,-rpath,'$$ORIGIN/../$(JUVENILE_DIR)/build'
-
-$(JUVENILE_LIB):
-	$(MAKE) -C $(JUVENILE_DIR) lib

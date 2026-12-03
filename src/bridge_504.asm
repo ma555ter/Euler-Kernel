@@ -6,8 +6,23 @@ section .text
     global sync_cell_with_504
     global sync_8x_cells_with_avx2
 
-    extern step_fractal_node wrt ..plt
-    extern step_batch_avx2   wrt ..plt
+%ifidn __OUTPUT_FORMAT__, macho64
+    global _sync_cell_with_504
+    global _sync_8x_cells_with_avx2
+    extern step_fractal_node
+    extern step_batch_avx2
+    %define CALL_STEP_NODE call step_fractal_node
+    %define CALL_STEP_AVX2 call step_batch_avx2
+    _sync_cell_with_504:
+        jmp sync_cell_with_504
+    _sync_8x_cells_with_avx2:
+        jmp sync_8x_cells_with_avx2
+%else
+    extern step_fractal_node
+    extern step_batch_avx2
+    %define CALL_STEP_NODE CALL_STEP_NODE
+    %define CALL_STEP_AVX2 CALL_STEP_AVX2
+%endif
 
 ; ----------------------------------------------------------------------------
 ; uint32_t sync_cell_with_504(FractalNode *node, uint32_t *phase_168, uint32_t *arrow)
@@ -30,7 +45,7 @@ sync_cell_with_504:
 
     ; 2. Выполняем шаг мета-контура 504 (с проверкой КТО 24/21 и отражением границ)
     mov  rdi, rbx
-    call step_fractal_node      ; eax = накопленная маска ошибок / Plan B
+    CALL_STEP_NODE      ; eax = накопленная маска ошибок / Plan B
 
     ; 3. Обратная синхронизация: обновляем phase_168 и arrow в Euler-Kernel
     mov  ecx, [rbx + 8]         ; node->local_168 (0..167)
@@ -64,7 +79,7 @@ sync_8x_cells_with_avx2:
 
     ; 2. Синхронный шаг 8 систем 504 на AVX2 (с поканальной изоляцией Plan B)
     mov  rdi, rbx
-    call step_batch_avx2
+    CALL_STEP_AVX2
 
     ; 3. Возвращаем обновлённые 8 локальных фаз 168 (+64 байта) и стрел (+160 байт)
     vmovdqa ymm1, [rbx + 64]
