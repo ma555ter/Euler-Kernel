@@ -1,0 +1,3 @@
+[submodule "external/juvenile-sense"]
+	path = external/juvenile-sense
+	url = https://github.com/ma555ter/juvenile-sense.git

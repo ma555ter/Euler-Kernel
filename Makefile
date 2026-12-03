@@ -75,3 +75,13 @@ clean:
 	rm -rf build
 
 .PHONY: all bench test clean
+
+# --- juvenile-sense (Fractal 504 FSM & AVX2 Batch) ---
+JUVENILE_DIR = external/juvenile-sense
+JUVENILE_LIB = $(JUVENILE_DIR)/build/libjuvenile_sense.so
+
+CFLAGS  += -I$(JUVENILE_DIR)/include
+LDFLAGS += -L$(JUVENILE_DIR)/build -ljuvenile_sense -Wl,-rpath,'$$ORIGIN/../$(JUVENILE_DIR)/build'
+
+$(JUVENILE_LIB):
+	$(MAKE) -C $(JUVENILE_DIR) lib
