@@ -20,8 +20,8 @@ section .text
 %else
     extern step_fractal_node
     extern step_batch_avx2
-    %define CALL_STEP_NODE CALL_STEP_NODE
-    %define CALL_STEP_AVX2 CALL_STEP_AVX2
+    %define CALL_STEP_NODE call step_fractal_node
+    %define CALL_STEP_AVX2 call step_batch_avx2
 %endif
 
 ; ----------------------------------------------------------------------------
