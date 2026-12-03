@@ -34,6 +34,10 @@ jobs:
             base=$(basename "$f" .asm)
             nasm -f elf64 -Iinclude/ "$f" -o "build/${base}.o"
           done
+          for f in external/juvenile-sense/src/fractal_504.asm external/juvenile-sense/src/avx2_batch.asm; do
+            base=$(basename "$f" .asm)
+            nasm -f elf64 -Iexternal/juvenile-sense/include/ "$f" -o "build/${base}.o"
+          done
           gcc -shared -o build/libeuler_kernel.so build/*.o
 
       - name: Run Python Tests
