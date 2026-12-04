@@ -20,7 +20,7 @@ jobs:
       - name: Install NASM & Build Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc make
+          sudo apt-get install -y nasm gcc make lld
 
       - name: Set up Python
         uses: actions/setup-python@v5
