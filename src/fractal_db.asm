@@ -43,7 +43,7 @@ db_arena_init:
 
     push rsi
     mov  rdi, rsi
-    call klein_init_cluster     ; Инициализируем корневую бутылку Клейна
+    call klein_init_cluster PLT     ; Инициализируем корневую бутылку Клейна
     pop  rax                    ; Возвращаем базовый адрес корневого кластера
     ret
 
@@ -87,7 +87,7 @@ db_fractal_unpack:
     push rsi
     push rax
     mov  rdi, rax
-    call klein_init_cluster
+    call klein_init_cluster PLT
     pop  rax                    ; rax = новый кластер
     pop  rsi                    ; rsi = родительская ячейка
 

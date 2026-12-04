@@ -94,7 +94,7 @@ db_put:
     push rdi
     mov  rsi, rdi               ; cell
     mov  rdi, r12               ; arena_hdr
-    call db_fractal_unpack      ; rax = sub_cluster_ptr
+    call db_fractal_unpack PLT      ; rax = sub_cluster_ptr
     pop  rdi
 
     test rax, rax
@@ -109,7 +109,7 @@ db_put:
     mov  [rdi + cell_168_t.payload], r14 ; Записываем 8 байт данных
 
     ; Делаем такт оператора !i над обновлённой ячейкой
-    call klein_step_168
+    call klein_step_168 PLT
 
     mov  eax, r15d              ; Возвращаем глубину уровня записи (1..N)
     pop  r15

@@ -20,7 +20,7 @@ jobs:
       - name: Install NASM & Build Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y nasm gcc make lld
+          sudo apt-get install -y nasm gcc make
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -38,7 +38,7 @@ jobs:
             base=$(basename "$f" .asm)
             nasm -f elf64 -Iexternal/juvenile-sense/include/ "$f" -o "build/${base}.o"
           done
-          gcc -shared -fuse-ld=lld -Wl,-z,notext -Wl,-Bsymbolic -o build/libeuler.so build/*.o
+          gcc -shared -o build/libeuler.so build/*.o
 
       - name: Run Python Tests
         timeout-minutes: 5

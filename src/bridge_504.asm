@@ -11,8 +11,8 @@ section .text
     global _sync_8x_cells_with_avx2
     extern step_fractal_node
     extern step_batch_avx2
-    %define CALL_STEP_NODE call step_fractal_node
-    %define CALL_STEP_AVX2 call step_batch_avx2
+    %define CALL_STEP_NODE call step_fractal_node PLT
+    %define CALL_STEP_AVX2 call step_batch_avx2 PLT
     _sync_cell_with_504:
         jmp sync_cell_with_504
     _sync_8x_cells_with_avx2:
@@ -20,8 +20,8 @@ section .text
 %else
     extern step_fractal_node
     extern step_batch_avx2
-    %define CALL_STEP_NODE call step_fractal_node
-    %define CALL_STEP_AVX2 call step_batch_avx2
+    %define CALL_STEP_NODE call step_fractal_node PLT
+    %define CALL_STEP_AVX2 call step_batch_avx2 PLT
 %endif
 
 ; ----------------------------------------------------------------------------

@@ -162,7 +162,7 @@ fano_klein_interact:
     push rbx
     mov  rbx, rdi
 
-    call klein_step_168
+    call klein_step_168 PLT
     push rax
 
     mov  rdi, rbx
