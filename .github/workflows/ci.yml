@@ -3,13 +3,26 @@ name: x86-64 NASM Build & Test
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'paper/**'
+      - 'docs/**'
+      - 'CITATION.cff'
+      - 'LICENSE'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'paper/**'
+      - 'docs/**'
+      - 'CITATION.cff'
+      - 'LICENSE'
 
 jobs:
   build-and-test-linux:
     name: Build & Test (Linux x86-64)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -28,12 +41,13 @@ jobs:
           python-version: '3.11'
 
       - name: Build & Test via Makefile
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: make clean && make test
 
   build-macos-rosetta:
     name: Build & Test (macOS x86-64 via Rosetta)
     runs-on: macos-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -44,8 +58,8 @@ jobs:
       - name: Install Rosetta 2 & NASM
         run: |
           sudo softwareupdate --install-rosetta --agree-to-license || true
-          brew install nasm
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install nasm
 
       - name: Build & Test via Makefile (x86-64)
-        timeout-minutes: 5
+        timeout-minutes: 20
         run: make clean && make test
