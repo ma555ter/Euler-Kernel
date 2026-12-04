@@ -38,7 +38,7 @@ jobs:
             base=$(basename "$f" .asm)
             nasm -f elf64 -Iexternal/juvenile-sense/include/ "$f" -o "build/${base}.o"
           done
-          gcc -shared -fuse-ld=lld -Wl,-z,notext -o build/libeuler.so build/*.o
+          gcc -shared -fuse-ld=lld -Wl,-z,notext -Wl,-Bsymbolic -o build/libeuler.so build/*.o
 
       - name: Run Python Tests
         timeout-minutes: 5
