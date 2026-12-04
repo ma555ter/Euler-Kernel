@@ -1,3 +1,11 @@
+%macro CALL_PLT 1
+  %ifidn __OUTPUT_FORMAT__, elf64
+    call %1 wrt ..plt
+  %else
+    call %1
+  %endif
+%endmacro
+
 ; ============================================================================
 ; Euler-Kernel <-> juvenile-sense Bridge (168 <-> 504 / Plan B Sync)
 ; ============================================================================
@@ -11,8 +19,8 @@ section .text
     global _sync_8x_cells_with_avx2
     extern step_fractal_node
     extern step_batch_avx2
-    %define CALL_STEP_NODE call step_fractal_node PLT
-    %define CALL_STEP_AVX2 call step_batch_avx2 PLT
+    %define CALL_STEP_NODE CALL_PLT step_fractal_node
+    %define CALL_STEP_AVX2 CALL_PLT step_batch_avx2
     _sync_cell_with_504:
         jmp sync_cell_with_504
     _sync_8x_cells_with_avx2:
@@ -20,8 +28,8 @@ section .text
 %else
     extern step_fractal_node
     extern step_batch_avx2
-    %define CALL_STEP_NODE call step_fractal_node PLT
-    %define CALL_STEP_AVX2 call step_batch_avx2 PLT
+    %define CALL_STEP_NODE CALL_PLT step_fractal_node
+    %define CALL_STEP_AVX2 CALL_PLT step_batch_avx2
 %endif
 
 ; ----------------------------------------------------------------------------

@@ -1,3 +1,11 @@
+%macro CALL_PLT 1
+  %ifidn __OUTPUT_FORMAT__, elf64
+    call %1 wrt ..plt
+  %else
+    call %1
+  %endif
+%endmacro
+
 %include "cell_168.inc"
 
 extern klein_init_cluster
@@ -43,7 +51,7 @@ db_arena_init:
 
     push rsi
     mov  rdi, rsi
-    call klein_init_cluster PLT     ; Инициализируем корневую бутылку Клейна
+    CALL_PLT klein_init_cluster     ; Инициализируем корневую бутылку Клейна
     pop  rax                    ; Возвращаем базовый адрес корневого кластера
     ret
 
@@ -87,7 +95,7 @@ db_fractal_unpack:
     push rsi
     push rax
     mov  rdi, rax
-    call klein_init_cluster PLT
+    CALL_PLT klein_init_cluster
     pop  rax                    ; rax = новый кластер
     pop  rsi                    ; rsi = родительская ячейка
 

@@ -1,3 +1,11 @@
+%macro CALL_PLT 1
+  %ifidn __OUTPUT_FORMAT__, elf64
+    call %1 wrt ..plt
+  %else
+    call %1
+  %endif
+%endmacro
+
 %include "cell_168.inc"
 
 extern klein_step_168
@@ -162,7 +170,7 @@ fano_klein_interact:
     push rbx
     mov  rbx, rdi
 
-    call klein_step_168 PLT
+    CALL_PLT klein_step_168
     push rax
 
     mov  rdi, rbx

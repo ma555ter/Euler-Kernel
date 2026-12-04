@@ -1,3 +1,11 @@
+%macro CALL_PLT 1
+  %ifidn __OUTPUT_FORMAT__, elf64
+    call %1 wrt ..plt
+  %else
+    call %1
+  %endif
+%endmacro
+
 %include "cell_168.inc"
 
 extern klein_step_168
@@ -94,7 +102,7 @@ db_put:
     push rdi
     mov  rsi, rdi               ; cell
     mov  rdi, r12               ; arena_hdr
-    call db_fractal_unpack PLT      ; rax = sub_cluster_ptr
+    CALL_PLT db_fractal_unpack      ; rax = sub_cluster_ptr
     pop  rdi
 
     test rax, rax
@@ -109,7 +117,7 @@ db_put:
     mov  [rdi + cell_168_t.payload], r14 ; Записываем 8 байт данных
 
     ; Делаем такт оператора !i над обновлённой ячейкой
-    call klein_step_168 PLT
+    CALL_PLT klein_step_168
 
     mov  eax, r15d              ; Возвращаем глубину уровня записи (1..N)
     pop  r15
