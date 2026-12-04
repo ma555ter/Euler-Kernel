@@ -58,8 +58,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install NASM
-        run: brew install nasm
+      - name: Install Rosetta 2 & NASM
+        run: |
+          sudo softwareupdate --install-rosetta --agree-to-license || true
+          brew install nasm
 
       - name: Assemble & Link (Mach-O 64 .dylib)
         run: |
@@ -79,5 +81,5 @@ jobs:
         run: |
           for t in tests/test_*.py; do
             echo "=== Running $t ==="
-            PYTHONPATH=.:tests arch -x86_64 python3 "$t" || exit 1
+            PYTHONPATH=.:tests arch -x86_64 /usr/bin/python3 "$t" || exit 1
           done
