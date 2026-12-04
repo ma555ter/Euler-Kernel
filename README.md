@@ -1,12 +1,12 @@
 # `!i` Fractal Octonion Kernel & Database
 
-[![x86-64 NASM Build & Test](https://github.com)](https://github.com)
-[![Formal Verification (Lean 4)](https://github.com)](https://github.com)
-![Architecture](https://shields.io)
-![Assembler](https://shields.io)
-![Topology](https://shields.io)
-![Algebra](https://shields.io)
-![License](https://shields.io)
+[![x86-64 NASM Build & Test](https://github.com/ma555ter/Euler-Kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/ma555ter/Euler-Kernel/actions/workflows/ci.yml)
+[![Formal Verification (Lean 4)](https://github.com/ma555ter/Euler-Kernel/actions/workflows/lean4.yml/badge.svg)](https://github.com/ma555ter/Euler-Kernel/actions/workflows/lean4.yml)
+![Architecture](https://img.shields.io/badge/Architecture-x86--64%20(AVX2)-blue)
+![Assembler](https://img.shields.io/badge/Assembler-NASM-orange)
+![Topology](https://img.shields.io/badge/Topology-Klein%205x5x5%20%2F%20Torus-purple)
+![Algebra](https://img.shields.io/badge/Algebra-Octonions%20%2F%20Fano%20168-teal)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 A low-level computational kernel and fractally scalable database written in pure **x86-64 assembly (NASM)**. The architecture is built around the `!i` horizon operator, octonion algebra (\(\mathbb{O}\)) over the oriented Fano plane (PSL(2,7), order 168), and a 3D Klein bottle / Möbius torus topology (5 × 5 × 5).
 
