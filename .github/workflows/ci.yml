@@ -29,7 +29,7 @@ jobs:
 
       - name: Assemble & Link (ELF64 .so)
         run: |
-          mkdir -p build
+          rm -rf build && mkdir -p build
           for f in src/*.asm; do
             base=$(basename "$f" .asm)
             nasm -f elf64 -Iinclude/ "$f" -o "build/${base}.o"
@@ -38,18 +38,15 @@ jobs:
             base=$(basename "$f" .asm)
             nasm -f elf64 -Iexternal/juvenile-sense/include/ "$f" -o "build/${base}.o"
           done
-          gcc -shared -o build/libeuler_kernel.so build/*.o
+          gcc -shared -fuse-ld=lld -Wl,-z,notext -o build/libeuler.so build/*.o
 
       - name: Run Python Tests
+        timeout-minutes: 5
         run: |
-          # Замените путь на ваш реальный тестовый скрипт, если он отличается
-          if [ -d "tests" ]; then
-            python3 -m unittest discover -s tests
-          elif [ -f "test.py" ]; then
-            python3 test.py
-          else
-            echo "Build succeeded! Add your test runner command here."
-          fi
+          for t in tests/test_*.py; do
+            echo "=== Running $t ==="
+            PYTHONPATH=.:tests python3 "$t" || exit 1
+          done
 
   build-macos-rosetta:
     name: Build & Test (macOS x86-64 via Rosetta)
@@ -66,23 +63,21 @@ jobs:
 
       - name: Assemble & Link (Mach-O 64 .dylib)
         run: |
-          mkdir -p build
+          rm -rf build && mkdir -p build
           for f in src/*.asm; do
             base=$(basename "$f" .asm)
-            nasm -f macho64 -Iinclude/ "$f" -o "build/${base}.o"
+            nasm -f macho64 --prefix _ -Iinclude/ "$f" -o "build/${base}.o"
           done
           for f in external/juvenile-sense/src/fractal_504.asm external/juvenile-sense/src/avx2_batch.asm; do
             base=$(basename "$f" .asm)
-            nasm -f macho64 -Iexternal/juvenile-sense/include/ "$f" -o "build/${base}.o"
+            nasm -f macho64 --prefix _ -Iexternal/juvenile-sense/include/ "$f" -o "build/${base}.o"
           done
-          arch -x86_64 clang -shared -o build/libeuler_kernel.dylib build/*.o
+          arch -x86_64 clang -shared -o build/libeuler.dylib build/*.o
 
       - name: Run Python Tests (x86-64)
+        timeout-minutes: 5
         run: |
-          if [ -d "tests" ]; then
-            arch -x86_64 python3 -m unittest discover -s tests
-          elif [ -f "test.py" ]; then
-            arch -x86_64 python3 test.py
-          else
-            echo "macOS Mach-O 64 build succeeded!"
-          fi
+          for t in tests/test_*.py; do
+            echo "=== Running $t ==="
+            PYTHONPATH=.:tests arch -x86_64 python3 "$t" || exit 1
+          done
