@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software or its formal verification, please cite it as below."
+title: "Euler-Kernel: Formal Verification in Lean 4 and Differential x86-64/AVX2 FFI Suite"
+version: 1.0.0
+doi: 10.5281/zenodo.24680285
+date-released: 2026-11-01
+url: "https://euler-kernel.com"
+repository-code: "https://github.com{repo}"
+license: Apache-2.0
+authors:
+  - family-names: Loginov
+    given-names: Sergey
