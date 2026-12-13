@@ -5,7 +5,7 @@ version: 1.0.0
 doi: 10.5281/zenodo.24680285
 date-released: 2026-11-01
 url: "https://euler-kernel.com"
-repository-code: "https://github.com"
+repository-code: "https://github.com/ma555ter/Euler-Kernel"
 license: Apache-2.0
 authors:
   - family-names: Loginov
